@@ -16,13 +16,26 @@
   body {
     font-family: var(--font-sans);
     background-color: #060A14;
+    overscroll-behavior-y: none;
+    color: #F1F5F9;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transform: translateZ(0);
     background-image:
       radial-gradient(65% 45% at 15% 0%, rgba(37, 99, 235, 0.18) 0%, rgba(6, 10, 20, 0) 70%),
       radial-gradient(55% 45% at 90% 18%, rgba(14, 165, 233, 0.14) 0%, rgba(6, 10, 20, 0) 68%),
       radial-gradient(50% 45% at 50% 100%, rgba(30, 58, 138, 0.16) 0%, rgba(6, 10, 20, 0) 75%);
-    background-attachment: fixed;
-    color: #F1F5F9;
-    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, select, [role='button'] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -36,9 +49,7 @@
 }
 
 .glass-panel {
-  background: linear-gradient(155deg, rgba(17, 25, 44, 0.78) 0%, rgba(10, 15, 29, 0.68) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: linear-gradient(155deg, rgba(17, 25, 44, 0.94) 0%, rgba(10, 15, 29, 0.9) 100%);
   border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 }

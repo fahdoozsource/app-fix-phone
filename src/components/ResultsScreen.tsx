@@ -99,7 +99,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         {/* Amber Safety Notice */}
         <div
           role="alert"
-          className="bg-amber-500/12 border border-amber-400/35 backdrop-blur-md rounded-2xl p-4 text-amber-100"
+          className="bg-amber-500/12 border border-amber-400/35 rounded-2xl p-4 text-amber-100"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />

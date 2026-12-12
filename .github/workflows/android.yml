@@ -8,9 +8,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     env:
       VITE_BRAIN_URL: https://dooz-fix-phone.fahdooz.workers.dev
       VITE_APP_KEY: ${{ secrets.VITE_APP_KEY }}

@@ -484,6 +484,7 @@ function DooZAppContent() {
       'Camera & Sensors',
       'Network & Connectivity',
       'Boot & Firmware',
+      'Other',
     ];
     const matchedCat = validCategories.includes(fix.faultCategory as FaultCategory)
       ? (fix.faultCategory as FaultCategory)
@@ -510,7 +511,7 @@ function DooZAppContent() {
   return (
     <div className="min-h-screen flex flex-col text-slate-100 pb-20 md:pb-6">
       {/* Dark Glassmorphic Header */}
-      <header className="bg-[#070B17]/80 backdrop-blur-xl border-b border-white/10 sticky top-0 z-30">
+      <header className="bg-[#070B17]/95 border-b border-white/10 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
@@ -721,7 +722,7 @@ function DooZAppContent() {
       {/* Mobile Bottom Glassmorphic Thumb Bar (<= 15% mobile viewport) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070B17]/88 backdrop-blur-xl border-t border-white/10 pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070B17]/96 border-t border-white/10 pb-safe"
       >
         <div className={`grid ${repairPlan ? 'grid-cols-4' : 'grid-cols-3'} h-14 items-center`}>
           <button
