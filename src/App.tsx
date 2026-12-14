@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowUpCircle,
@@ -74,6 +74,8 @@ function getInitialLanguage(): AppLanguage {
 
 function DooZAppContent() {
   const [lang, setLang] = useState<AppLanguage>(getInitialLanguage);
+  // توكن جلسة التشخيص من الـ Worker (بيحدد حصة التشخيص اليومية بدل العدّاد القديم)
+  const brainSession = useRef('');
   const [screen, setScreen] = useState<AppScreen>('home');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -244,11 +246,14 @@ function DooZAppContent() {
           liveReport: reportOverride !== undefined ? reportOverride : liveReport,
           clientVerifiedFixes: verifiedFixes.slice(0, 20),
           language: activeLang,
+          sessionId: brainSession.current,
         });
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || 'Diagnostic agent failed to respond.');
         }
+
+        if (typeof data.sessionId === 'string' && data.sessionId) brainSession.current = data.sessionId;
 
         const agentMsg: DiagnosticMessage = {
           id: `agent_${Date.now()}`,
@@ -278,6 +283,7 @@ function DooZAppContent() {
   );
 
   const handleStartDiagnosis = (selection: DeviceSelection) => {
+    brainSession.current = '';
     setDevice(selection);
     setMessages([]);
     setRepairPlan(null);
@@ -342,6 +348,7 @@ function DooZAppContent() {
         liveReport,
         clientVerifiedFixes: verifiedFixes.slice(0, 20),
         language: lang,
+        sessionId: brainSession.current,
       });
       const data = await res.json();
       if (!res.ok) {
