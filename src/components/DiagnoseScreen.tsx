@@ -141,7 +141,18 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
                       : 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-950/50'
                   }`}
                 >
-                  {msg.text}
+                  {msg.text
+                    .split(/\n\s*\n/)
+                    .filter((block) => block.trim())
+                    .map((block, bi) => (
+                      <p
+                        key={bi}
+                        dir="auto"
+                        className={`whitespace-pre-line break-words ${bi > 0 ? 'mt-3' : ''}`}
+                      >
+                        {block.trim()}
+                      </p>
+                    ))}
                 </div>
               </div>
             );
