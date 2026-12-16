@@ -1,0 +1,6 @@
+{
+  "appId": "com.doozfix.phone",
+  "appName": "DooZ FIX PHONE",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowUpCircle,
@@ -27,6 +27,7 @@ import {
   updateDiagnosticSessionOutcome,
 } from './lib/firebase';
 import { UI_STRINGS } from './lib/i18n';
+import { diagnoseRequest } from './lib/api';
 import {
   compareSemver,
   getInstalledAppVersion,
@@ -73,6 +74,8 @@ function getInitialLanguage(): AppLanguage {
 
 function DooZAppContent() {
   const [lang, setLang] = useState<AppLanguage>(getInitialLanguage);
+  // توكن جلسة التشخيص من الـ Worker (بيحدد حصة التشخيص اليومية بدل العدّاد القديم)
+  const brainSession = useRef('');
   const [screen, setScreen] = useState<AppScreen>('home');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -237,21 +240,20 @@ function DooZAppContent() {
       setLoadingChat(true);
       setChatError(null);
       try {
-        const res = await fetch('/api/diagnose/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            device: targetDevice,
-            history: nextHistory,
-            liveReport: reportOverride !== undefined ? reportOverride : liveReport,
-            clientVerifiedFixes: verifiedFixes.slice(0, 20),
-            language: activeLang,
-          }),
+        const res = await diagnoseRequest('chat', {
+          device: targetDevice,
+          history: nextHistory,
+          liveReport: reportOverride !== undefined ? reportOverride : liveReport,
+          clientVerifiedFixes: verifiedFixes.slice(0, 20),
+          language: activeLang,
+          sessionId: brainSession.current,
         });
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || 'Diagnostic agent failed to respond.');
         }
+
+        if (typeof data.sessionId === 'string' && data.sessionId) brainSession.current = data.sessionId;
 
         const agentMsg: DiagnosticMessage = {
           id: `agent_${Date.now()}`,
@@ -281,6 +283,7 @@ function DooZAppContent() {
   );
 
   const handleStartDiagnosis = (selection: DeviceSelection) => {
+    brainSession.current = '';
     setDevice(selection);
     setMessages([]);
     setRepairPlan(null);
@@ -339,16 +342,13 @@ function DooZAppContent() {
     setLoadingPlan(true);
     setChatError(null);
     try {
-      const res = await fetch('/api/diagnose/plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          device,
-          history: messages,
-          liveReport,
-          clientVerifiedFixes: verifiedFixes.slice(0, 20),
-          language: lang,
-        }),
+      const res = await diagnoseRequest('plan', {
+        device,
+        history: messages,
+        liveReport,
+        clientVerifiedFixes: verifiedFixes.slice(0, 20),
+        language: lang,
+        sessionId: brainSession.current,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -491,6 +491,7 @@ function DooZAppContent() {
       'Camera & Sensors',
       'Network & Connectivity',
       'Boot & Firmware',
+      'Other',
     ];
     const matchedCat = validCategories.includes(fix.faultCategory as FaultCategory)
       ? (fix.faultCategory as FaultCategory)
@@ -517,7 +518,7 @@ function DooZAppContent() {
   return (
     <div className="min-h-screen flex flex-col text-slate-100 pb-20 md:pb-6">
       {/* Dark Glassmorphic Header */}
-      <header className="bg-[#070B17]/80 backdrop-blur-xl border-b border-white/10 sticky top-0 z-30">
+      <header className="bg-[#070B17]/95 border-b border-white/10 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
@@ -728,7 +729,7 @@ function DooZAppContent() {
       {/* Mobile Bottom Glassmorphic Thumb Bar (<= 15% mobile viewport) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070B17]/88 backdrop-blur-xl border-t border-white/10 pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070B17]/96 border-t border-white/10 pb-safe"
       >
         <div className={`grid ${repairPlan ? 'grid-cols-4' : 'grid-cols-3'} h-14 items-center`}>
           <button

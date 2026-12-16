@@ -9,7 +9,8 @@ export type FaultCategory =
   | 'Audio & Mic'
   | 'Camera & Sensors'
   | 'Network & Connectivity'
-  | 'Boot & Firmware';
+  | 'Boot & Firmware'
+  | 'Other';
 
 export interface DeviceSelection {
   brand: string;

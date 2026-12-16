@@ -62,6 +62,7 @@ export const LiveDiagnosticPanel: React.FC<LiveDiagnosticPanelProps> = ({
 
         <button
           type="button"
+          id="live-scan-run"
           onClick={handleRunScan}
           disabled={scanning}
           className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-semibold hover:from-blue-500 hover:to-sky-400 disabled:opacity-60 transition-all shadow-md shadow-blue-950/40 flex items-center justify-center gap-2 whitespace-nowrap shrink-0"

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   ArrowRight,
@@ -59,7 +60,7 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    chatEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
   }, [messages.length, loadingChat]);
 
   const lastAgentMessage = [...messages].reverse().find((m) => m.role === 'agent');
@@ -140,7 +141,18 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
                       : 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-950/50'
                   }`}
                 >
-                  {msg.text}
+                  {msg.text
+                    .split(/\n\s*\n/)
+                    .filter((block) => block.trim())
+                    .map((block, bi) => (
+                      <p
+                        key={bi}
+                        dir="auto"
+                        className={`whitespace-pre-line break-words ${bi > 0 ? 'mt-3' : ''}`}
+                      >
+                        {block.trim()}
+                      </p>
+                    ))}
                 </div>
               </div>
             );
@@ -223,11 +235,23 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
               </>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById('live-scan-panel')?.scrollIntoView({ block: 'start' });
+              document.getElementById('live-scan-run')?.click();
+            }}
+            className="w-full min-h-[46px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-500/15 text-sky-200 border border-sky-400/30 hover:bg-sky-500/25 transition-colors flex items-center justify-center gap-2"
+          >
+            <Activity className="w-4 h-4 shrink-0" />
+            <span>{t.runRealScan}</span>
+          </button>
         </div>
       </div>
 
       {/* Right column: Hardware Telemetry Scan */}
-      <div className="lg:col-span-5">
+      <div className="lg:col-span-5" id="live-scan-panel">
         <LiveDiagnosticPanel lang={lang} report={liveReport} onReportReady={onLiveReportReady} />
       </div>
     </div>
