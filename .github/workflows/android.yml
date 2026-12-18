@@ -45,8 +45,8 @@ jobs:
         run: |
           PKG=android/app/src/main/java/com/doozfix/phone
           test -f "$PKG/MainActivity.java" || { echo "MainActivity not found at $PKG"; ls -R android/app/src/main/java | head -20; exit 1; }
-          cp native/android/DeviceHealthPlugin.java "$PKG/DeviceHealthPlugin.java"
-          cp native/android/MainActivity.java "$PKG/MainActivity.java"
+          cp native-android/DeviceHealthPlugin.java "$PKG/DeviceHealthPlugin.java"
+          cp native-android/MainActivity.java "$PKG/MainActivity.java"
           sed -i '/^dependencies {/a\    implementation "androidx.biometric:biometric:1.1.0"' android/app/build.gradle
           sed -i '/android.permission.INTERNET/a\    <uses-permission android:name="android.permission.USE_BIOMETRIC" />' android/app/src/main/AndroidManifest.xml
           grep -n "biometric" android/app/build.gradle
