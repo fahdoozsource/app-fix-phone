@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { UI_STRINGS } from '../lib/i18n';
+import { deviceName, localizeComponent } from '../lib/format';
 import type {
   AppLanguage,
   DeviceSelection,
@@ -80,7 +81,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
           <div>
             <p className="text-xs text-slate-400">
-              {device.brand} · {device.model} · {plan.suspectedComponent}
+              {deviceName(device.brand, device.model)} · {localizeComponent(plan.suspectedComponent, lang)}
             </p>
             <h1 className="font-display text-lg sm:text-2xl font-bold text-white mt-1 text-balance">
               {plan.rootCause}

@@ -10,6 +10,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { FAULT_I18N, UI_STRINGS } from '../lib/i18n';
+import { deviceName, localizeComponent } from '../lib/format';
 import { LiveDiagnosticPanel } from './LiveDiagnosticPanel';
 import type {
   AppLanguage,
@@ -29,8 +30,10 @@ interface DiagnoseScreenProps {
   matchedFixIds: string[];
   loadingChat: boolean;
   loadingPlan: boolean;
+  chatEnded: boolean;
   errorMessage: string | null;
   onSendMessage: (text: string) => void;
+  onNewDiagnosis: () => void;
   onLiveReportReady: (report: LiveDiagnosticReport) => void;
   onGeneratePlan: () => void;
   onBackHome: () => void;
@@ -47,8 +50,10 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
   matchedFixIds,
   loadingChat,
   loadingPlan,
+  chatEnded,
   errorMessage,
   onSendMessage,
+  onNewDiagnosis,
   onLiveReportReady,
   onGeneratePlan,
   onBackHome,
@@ -90,7 +95,7 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
               <span>{t.changeDevice}</span>
             </button>
             <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
-              {device.brand} {device.model}
+              {deviceName(device.brand, device.model)}
             </h1>
             <p className="text-xs text-slate-400 truncate">
               {faultLabel} · {device.faultDescription}
@@ -100,7 +105,7 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
           <div className="text-end shrink-0">
             <p className="text-[11px] text-slate-400">{t.suspectedModule}</p>
             <p className="text-xs font-semibold text-white truncate max-w-[190px]">
-              {suspectedComponent || faultLabel}
+              {suspectedComponent ? localizeComponent(suspectedComponent, lang) : faultLabel}
             </p>
             <p className="font-mono-tabular text-xs font-medium text-sky-400">
               {t.confidenceLabel(confidence)}
@@ -177,7 +182,7 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
 
         {/* Quick Reply Tap Bar + Input */}
         <div className="p-4 border-t border-white/10 bg-slate-950/55 space-y-2.5">
-          {quickReplies.length > 0 && !loadingChat && (
+          {quickReplies.length > 0 && !loadingChat && !chatEnded && (
             <div className="flex flex-wrap gap-1.5">
               {quickReplies.map((reply) => (
                 <button
@@ -192,6 +197,18 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
             </div>
           )}
 
+          {chatEnded ? (
+            <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5 space-y-2.5 text-center">
+              <p className="text-sm text-amber-100">{t.chatEnded}</p>
+              <button
+                type="button"
+                onClick={onNewDiagnosis}
+                className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white text-sm font-semibold"
+              >
+                {t.newDiagnosisBtn}
+              </button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <input
               type="text"
@@ -211,6 +228,7 @@ export const DiagnoseScreen: React.FC<DiagnoseScreenProps> = ({
               <Send className="w-4 h-4 rtl:-scale-x-100" />
             </button>
           </form>
+          )}
 
           <button
             type="button"

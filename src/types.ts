@@ -29,6 +29,16 @@ export interface HardwareReading {
   detail: string;
 }
 
+export type FingerprintProbeStatus =
+  | 'verified'
+  | 'read_not_matched'
+  | 'no_response'
+  | 'not_enrolled'
+  | 'no_hardware'
+  | 'hw_unavailable'
+  | 'skipped'
+  | 'unavailable';
+
 export interface LiveDiagnosticReport {
   scannedAt: string;
   batteryHealthPercent: number | null;
@@ -37,7 +47,10 @@ export interface LiveDiagnosticReport {
   chargingCurrentLabel: string;
   batteryLevelPercent: number | null;
   isCharging: boolean | null;
-  voltageEstimateMv: number | null;
+  voltageEstimateMv: number | null; // measured battery voltage in mV (null when the phone does not expose it)
+  batteryTempC: number | null;
+  batteryMeasuredBy: 'android' | 'browser' | 'none';
+  fingerprintStatus: FingerprintProbeStatus;
   micStatus: 'verified' | 'denied' | 'unavailable';
   cameraStatus: 'verified' | 'denied' | 'unavailable';
   motionSensorStatus: 'verified' | 'denied' | 'unavailable';
@@ -56,6 +69,7 @@ export interface DiagnosticMessage {
   suspectedComponent?: string;
   confidence?: number;
   matchedFixIds?: string[];
+  auto?: boolean; // message written by the app itself (e.g. live-scan result), not typed by the customer
 }
 
 export interface RepairStep {

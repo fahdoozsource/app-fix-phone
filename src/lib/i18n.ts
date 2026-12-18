@@ -358,6 +358,8 @@ export interface UIStrings {
     viewPlanReady: string;
     skipToPlan: string;
     runRealScan: string;
+    chatEnded: string;
+    newDiagnosisBtn: string;
   };
   liveScan: {
     title: string;
@@ -375,6 +377,10 @@ export interface UIStrings {
     liveSensorSource: string;
     calculatedSource: string;
     permissionSource: string;
+    fpConsentTitle: string;
+    fpConsentDesc: string;
+    fpAllow: string;
+    fpSkip: string;
   };
   results: {
     backToTriage: string;
@@ -501,6 +507,8 @@ export const UI_STRINGS: Record<AppLanguage, UIStrings> = {
       viewPlanReady: 'عرض خطوات الإصلاح التفاعلية',
       skipToPlan: 'الانتقال مباشرة إلى خطة الإصلاح',
       runRealScan: 'فحص الجهاز فعليًا وإرسال النتيجة للفني',
+      chatEnded: 'انتهت المحادثة. ابدأ تشخيصًا جديدًا لو محتاج.',
+      newDiagnosisBtn: 'تشخيص جديد',
     },
     liveScan: {
       title: 'فحص العتاد المباشر',
@@ -519,6 +527,10 @@ export const UI_STRINGS: Record<AppLanguage, UIStrings> = {
       liveSensorSource: 'حساس مباشر',
       calculatedSource: 'محسوب',
       permissionSource: 'صلاحية',
+      fpConsentTitle: 'نختبر حساس البصمة؟',
+      fpConsentDesc: 'هتظهر شاشة البصمة بتاعة النظام، حط صباعك على الحساس. التطبيق مبيشوفش بصمتك ولا بيخزّنها، بياخد بس نتيجة الاختبار (اشتغل ولا لأ).',
+      fpAllow: 'اسمح واختبر',
+      fpSkip: 'تخطي',
     },
     results: {
       backToTriage: 'العودة إلى محادثة التشخيص',
@@ -644,6 +656,8 @@ export const UI_STRINGS: Record<AppLanguage, UIStrings> = {
       viewPlanReady: 'View Interactive Repair Steps',
       skipToPlan: 'Skip Ahead to Repair Plan',
       runRealScan: 'Scan this device and send results to the technician',
+      chatEnded: 'The conversation has ended. Start a new diagnosis if you need to.',
+      newDiagnosisBtn: 'New diagnosis',
     },
     liveScan: {
       title: 'Live Hardware Telemetry',
@@ -662,6 +676,10 @@ export const UI_STRINGS: Record<AppLanguage, UIStrings> = {
       liveSensorSource: 'Live Sensor',
       calculatedSource: 'Calculated',
       permissionSource: 'Permission',
+      fpConsentTitle: 'Test the fingerprint sensor?',
+      fpConsentDesc: 'The system fingerprint screen will appear; place your finger on the sensor. The app never sees or stores your fingerprint, it only gets the test result (worked or not).',
+      fpAllow: 'Allow and test',
+      fpSkip: 'Skip',
     },
     results: {
       backToTriage: 'Back to Diagnostic Chat',

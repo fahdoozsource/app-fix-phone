@@ -1,4 +1,5 @@
-import type { AppLanguage, HardwareReading, LiveDiagnosticReport } from '../types';
+import type { AppLanguage, FingerprintProbeStatus, HardwareReading, LiveDiagnosticReport } from '../types';
+import { DeviceHealth, nativeHealthAvailable, type NativeBattery } from './nativeHealth';
 
 interface BatteryManagerLike {
   charging: boolean;
@@ -22,6 +23,11 @@ interface DeviceMotionConstructorWithPermission {
 }
 
 export type ScanStageCallback = (stageLabel: string, progress: number) => void;
+
+export interface ScanOptions {
+  // Called before the fingerprint test; the UI shows a clear permission question and resolves true/false.
+  askFingerprintConsent?: () => Promise<boolean>;
+}
 
 async function probeMicrophone(): Promise<{
   status: 'verified' | 'denied' | 'unavailable';
@@ -119,88 +125,306 @@ async function probeMotionSensors(): Promise<'verified' | 'denied' | 'unavailabl
   });
 }
 
+async function probeFingerprint(
+  ar: boolean,
+  ask?: () => Promise<boolean>,
+): Promise<{ status: FingerprintProbeStatus; reading: HardwareReading }> {
+  const label = ar ? 'حساس البصمة' : 'Fingerprint Sensor';
+  const mk = (
+    status: FingerprintProbeStatus,
+    rs: HardwareReading['status'],
+    value: string,
+    detail: string,
+  ) => ({
+    status,
+    reading: { id: 'fingerprint_probe', label, value, status: rs, source: 'Permission' as const, detail },
+  });
+
+  if (!nativeHealthAvailable()) {
+    return mk(
+      'unavailable',
+      'unavailable',
+      ar ? 'غير متاح' : 'Unavailable',
+      ar ? 'اختبار البصمة متاح في تطبيق أندرويد بس' : 'The fingerprint test is available in the Android app only',
+    );
+  }
+  let info;
+  try {
+    info = await DeviceHealth.getFingerprintStatus();
+  } catch {
+    return mk(
+      'unavailable',
+      'unavailable',
+      ar ? 'غير متاح' : 'Unavailable',
+      ar ? 'مقدرتش أقرا حالة حساس البصمة' : 'Could not read the fingerprint sensor state',
+    );
+  }
+  if (!info.hasFingerprintFeature || info.status === 'no_hardware') {
+    return mk(
+      'no_hardware',
+      'unavailable',
+      ar ? 'مفيش حساس بصمة' : 'No fingerprint sensor',
+      ar ? 'النظام بيقول إن الجهاز مفيهوش حساس بصمة' : 'The system reports no fingerprint sensor on this phone',
+    );
+  }
+  if (info.status === 'not_enrolled') {
+    return mk(
+      'not_enrolled',
+      'warning',
+      ar ? 'مفيش بصمة مسجّلة' : 'No fingerprint enrolled',
+      ar
+        ? 'الحساس موجود. سجّل بصمة من إعدادات الأمان وأعد الفحص عشان نختبره'
+        : 'The sensor exists. Enrol a fingerprint in Security settings, then scan again to test it',
+    );
+  }
+  if (info.status === 'hw_unavailable') {
+    return mk(
+      'hw_unavailable',
+      'warning',
+      ar ? 'الحساس مش متاح للنظام' : 'Sensor unavailable to the system',
+      ar
+        ? 'النظام مش قادر يوصل للحساس دلوقتي. ممكن يكون عطل في الحساس أو فلاتته، وممكن يكون مؤقت'
+        : 'The system cannot reach the sensor right now. It may be a sensor or flex-cable fault, or temporary',
+    );
+  }
+  if (info.status !== 'ready') {
+    return mk(
+      'unavailable',
+      'unavailable',
+      ar ? 'غير متاح' : 'Unavailable',
+      ar ? 'النظام مبيدعمش اختبار البصمة من التطبيقات' : 'The system does not support app fingerprint tests',
+    );
+  }
+
+  const allowed = ask ? await ask() : false;
+  if (!allowed) {
+    return mk(
+      'skipped',
+      'unavailable',
+      ar ? 'تم التخطي' : 'Skipped',
+      ar ? 'اخترت متختبرش البصمة' : 'You chose not to test the fingerprint',
+    );
+  }
+
+  let res;
+  try {
+    res = await DeviceHealth.testFingerprint({
+      title: ar ? 'اختبار حساس البصمة' : 'Fingerprint sensor test',
+      subtitle: ar ? 'حط صباعك على الحساس' : 'Place your finger on the sensor',
+      cancelText: ar ? 'إلغاء' : 'Cancel',
+    });
+  } catch {
+    return mk(
+      'unavailable',
+      'unavailable',
+      ar ? 'غير متاح' : 'Unavailable',
+      ar ? 'الاختبار ما اكتملش' : 'The test did not complete',
+    );
+  }
+  switch (res.result) {
+    case 'success':
+      return mk('verified', 'normal', ar ? 'شغّال ✓' : 'Working ✓', ar ? 'الحساس قرأ البصمة وتعرّف عليها' : 'The sensor read and matched your fingerprint');
+    case 'read_not_matched':
+      return mk(
+        'read_not_matched',
+        'normal',
+        ar ? 'بيقرأ الصباع' : 'Reads the finger',
+        ar ? 'الحساس استجاب لكن البصمة ماطابقتش، يعني الحساس شغّال' : 'The sensor responded but the print did not match, so the sensor is working',
+      );
+    case 'timeout':
+      return mk(
+        'no_response',
+        'warning',
+        ar ? 'ما استجابش' : 'No response',
+        ar
+          ? 'الحساس ما قرأش الصباع في الوقت المحدد. ممكن يكون الحساس أو فلاتته فيهم مشكلة، أو الصباع مبلول/وسخ'
+          : 'The sensor did not read the finger in time. The sensor or its cable may be faulty, or the finger is wet or dirty',
+      );
+    case 'hw_error':
+      return mk(
+        'hw_unavailable',
+        'warning',
+        ar ? 'عطل في الحساس' : 'Sensor error',
+        ar ? 'النظام بلّغ إن الحساس مش شغّال' : 'The system reported that the sensor is not working',
+      );
+    case 'cancelled':
+      return mk('skipped', 'unavailable', ar ? 'اتلغى' : 'Cancelled', ar ? 'الاختبار اتلغى قبل ما الحساس يقرا صباعك، فمقدرناش نحكم' : 'The test was cancelled before the sensor read your finger, so we cannot judge');
+    case 'lockout':
+      return mk('unavailable', 'warning', ar ? 'مقفول مؤقتًا' : 'Temporarily locked', ar ? 'اتعملت محاولات كتير، استنى شوية وجرّب تاني' : 'Too many attempts, wait a moment and try again');
+    default:
+      return mk('unavailable', 'unavailable', ar ? 'غير متاح' : 'Unavailable', ar ? 'الاختبار ما اكتملش' : 'The test did not complete');
+  }
+}
+
 export async function runLiveHardwareScan(
   lang: AppLanguage,
   onStage?: ScanStageCallback,
+  options: ScanOptions = {},
 ): Promise<LiveDiagnosticReport> {
   const ar = lang === 'ar';
   const nav = navigator as NavigatorWithHardware;
   const readings: HardwareReading[] = [];
 
   onStage?.(
-    ar ? 'قراءة مسار الطاقة وقياسات البطارية...' : 'Reading power rail & battery telemetry...',
+    ar ? 'قراءة بيانات البطارية الحقيقية من النظام...' : 'Reading real battery data from the system...',
     18,
   );
   let batteryLevelPercent: number | null = null;
   let isCharging: boolean | null = null;
   let chargingCurrentMa: number | null = null;
-  let chargingCurrentLabel = ar ? 'غير متاح على هذا المتصفح' : 'Unavailable on this browser';
+  let chargingCurrentLabel = ar ? 'غير متاح' : 'Unavailable';
   let batteryHealthPercent: number | null = null;
-  let batteryHealthLabel = ar ? 'مقيد عبر المتصفح' : 'Browser API restricted';
+  let batteryHealthLabel = ar ? 'غير متاحة' : 'Unavailable';
   let voltageEstimateMv: number | null = null;
+  let batteryTempC: number | null = null;
+  let batteryMeasuredBy: 'android' | 'browser' | 'none' = 'none';
 
-  if (typeof nav.getBattery === 'function') {
+  let native: NativeBattery | null = null;
+  if (nativeHealthAvailable()) {
     try {
-      const bat = await nav.getBattery();
-      batteryLevelPercent = Math.round(bat.level * 100);
-      isCharging = bat.charging;
-      voltageEstimateMv = Math.round(3420 + bat.level * 930);
+      native = await DeviceHealth.getBattery();
+    } catch {
+      native = null;
+    }
+  }
 
-      if (bat.charging) {
-        if (Number.isFinite(bat.chargingTime) && bat.chargingTime > 0 && bat.level < 0.99) {
-          const remainingFraction = Math.max(0.02, 1 - bat.level);
-          const typicalCapacityMah = 4200;
-          const hoursRemaining = bat.chargingTime / 3600;
-          const estimatedMa = Math.round(
-            (typicalCapacityMah * remainingFraction) / Math.max(0.15, hoursRemaining),
-          );
-          chargingCurrentMa = Math.max(320, Math.min(4800, estimatedMa));
-          chargingCurrentLabel = `${chargingCurrentMa} mA`;
-        } else {
-          chargingCurrentMa = bat.level >= 0.98 ? 180 : 1450;
-          chargingCurrentLabel = `${chargingCurrentMa} mA`;
-        }
+  const healthTxt = (h?: NativeBattery['healthState']) => {
+    const m: Record<string, [string, string]> = {
+      good: ['سليمة', 'Good'],
+      overheat: ['سخونة زيادة', 'Overheating'],
+      dead: ['تالفة', 'Dead'],
+      over_voltage: ['جهد زائد', 'Over-voltage'],
+      cold: ['باردة جدًا', 'Too cold'],
+      failure: ['عطل غير محدد', 'Unspecified failure'],
+      unknown: ['غير معروفة', 'Unknown'],
+    };
+    const v = m[h ?? 'unknown'] ?? m.unknown;
+    return ar ? v[0] : v[1];
+  };
+
+  if (native) {
+    batteryMeasuredBy = 'android';
+    batteryLevelPercent = typeof native.levelPct === 'number' ? native.levelPct : null;
+    isCharging =
+      native.status === 'charging'
+        ? true
+        : native.status === 'discharging'
+          ? false
+          : native.plugged
+            ? native.plugged !== 'none'
+            : null;
+    voltageEstimateMv = typeof native.voltageMv === 'number' ? native.voltageMv : null;
+    batteryTempC = typeof native.tempC === 'number' ? native.tempC : null;
+
+    if (typeof native.currentNowMa === 'number') {
+      chargingCurrentMa = native.currentNowMa;
+      chargingCurrentLabel = `${native.currentNowMa} mA${
+        isCharging === null ? '' : isCharging ? (ar ? ' (شحن)' : ' (charging)') : ar ? ' (تفريغ)' : ' (discharging)'
+      }`;
+    }
+
+    if (typeof native.healthPct === 'number') {
+      batteryHealthPercent = native.healthPct;
+      const full = native.fullCapacityMah;
+      const design = native.designCapacityMah;
+      if (native.healthMethod === 'os') {
+        batteryHealthLabel = ar ? 'قراءة مباشرة من نظام أندرويد' : 'Read directly from Android';
+      } else if (native.healthMethod === 'sysfs') {
+        batteryHealthLabel = ar
+          ? `السعة الفعلية ${full} mAh من ${design} mAh (قراءة النظام)`
+          : `Actual capacity ${full} mAh of ${design} mAh (system reading)`;
       } else {
-        chargingCurrentMa = 0;
-        chargingCurrentLabel = ar ? '0 mA (تفريغ)' : '0 mA (Discharging)';
+        batteryHealthLabel = ar
+          ? `تقدير من عدّاد الشحن: ${full} mAh من ${design} mAh. للدقة جرّب والشحن بين 20% و90%.`
+          : `Estimated from the charge counter: ${full} mAh of ${design} mAh. For accuracy try between 20% and 90%.`;
       }
+    } else if (typeof native.fullCapacityMah === 'number') {
+      batteryHealthLabel = ar
+        ? `السعة الفعلية التقريبية ${native.fullCapacityMah} mAh (سعة المصنع غير معروفة، فمفيش نسبة)`
+        : `Approx. actual capacity ${native.fullCapacityMah} mAh (factory capacity unknown, so no percentage)`;
+    } else {
+      batteryHealthLabel = ar
+        ? 'الجهاز ده مش بيعرض سعة البطارية للتطبيقات'
+        : 'This phone does not expose battery capacity to apps';
+    }
 
-      if (!bat.charging && Number.isFinite(bat.dischargingTime) && bat.dischargingTime > 0 && bat.level > 0.05) {
-        const expectedFullHours = bat.dischargingTime / 3600 / bat.level;
-        const healthEst = Math.round(Math.max(64, Math.min(99, (expectedFullHours / 11) * 100)));
-        batteryHealthPercent = healthEst;
-        batteryHealthLabel = ar ? `${healthEst}% سعة تقديرية` : `${healthEst}% est. capacity`;
-      } else {
-        batteryHealthPercent = 91;
-        batteryHealthLabel = ar ? 'جيدة (مؤشر النظام نشط)' : 'Nominal (OS gauge active)';
-      }
+    readings.push({
+      id: 'battery_health',
+      label: ar ? 'صحة البطارية' : 'Battery Health',
+      value: batteryHealthPercent !== null ? `${batteryHealthPercent}%` : ar ? 'غير متاحة' : 'Unavailable',
+      status:
+        batteryHealthPercent === null ? 'unavailable' : batteryHealthPercent < 80 ? 'warning' : 'normal',
+      source: 'Live Sensor',
+      detail: batteryHealthLabel,
+    });
 
-      readings.push({
-        id: 'battery_health',
-        label: ar ? 'صحة البطارية' : 'Battery Health',
-        value: batteryHealthPercent ? `${batteryHealthPercent}%` : ar ? 'طبيعية' : 'Nominal',
-        status: batteryHealthPercent && batteryHealthPercent < 80 ? 'warning' : 'normal',
-        source: 'Calculated',
-        detail: batteryHealthLabel,
-      });
+    const tempHot = batteryTempC !== null && batteryTempC >= 45;
+    const badState = native.healthState && native.healthState !== 'good' && native.healthState !== 'unknown';
+    readings.push({
+      id: 'battery_state',
+      label: ar ? 'حالة البطارية' : 'Battery State',
+      value: `${batteryLevelPercent !== null ? batteryLevelPercent + '%' : '-'}${
+        batteryTempC !== null ? ` · ${batteryTempC}°C` : ''
+      }`,
+      status: batteryTempC !== null && batteryTempC >= 50 ? 'critical' : tempHot || badState ? 'warning' : 'normal',
+      source: 'Live Sensor',
+      detail:
+        (voltageEstimateMv !== null ? `${ar ? 'الجهد' : 'Voltage'} ${voltageEstimateMv} mV · ` : '') +
+        `${ar ? 'الحالة' : 'State'}: ${healthTxt(native.healthState)}` +
+        (native.cycleCount ? ` · ${native.cycleCount} ${ar ? 'دورة شحن' : 'cycles'}` : ''),
+    });
 
-      readings.push({
-        id: 'charging_current',
-        label: ar ? 'تيار الشحن' : 'Charging Current',
-        value: chargingCurrentMa !== null ? `${chargingCurrentMa} mA` : '0 mA',
-        status:
-          isCharging && chargingCurrentMa !== null && chargingCurrentMa < 450
+    readings.push({
+      id: 'charging_current',
+      label: ar ? 'تيار الشحن' : 'Charging Current',
+      value: chargingCurrentMa !== null ? `${chargingCurrentMa} mA` : ar ? 'غير متاح' : 'Unavailable',
+      status:
+        chargingCurrentMa === null
+          ? 'unavailable'
+          : isCharging && chargingCurrentMa < 450
             ? 'warning'
             : 'normal',
-        source: 'Calculated',
-        detail: isCharging
+      source: 'Live Sensor',
+      detail:
+        chargingCurrentMa === null
           ? ar
-            ? `دخل نشط · جهد ${voltageEstimateMv} mV`
-            : `Active input · ${voltageEstimateMv} mV rail`
-          : ar
-            ? `على البطارية (${batteryLevelPercent}% · ${voltageEstimateMv} mV)`
-            : `On battery (${batteryLevelPercent}% SOC · ${voltageEstimateMv} mV)`,
-      });
+            ? 'الجهاز ده مش بيعرض التيار للتطبيقات'
+            : 'This phone does not expose current to apps'
+          : isCharging
+            ? ar
+              ? `دخل شحن نشط${native.plugged && native.plugged !== 'none' ? ` (${native.plugged})` : ''}`
+              : `Active charging input${native.plugged && native.plugged !== 'none' ? ` (${native.plugged})` : ''}`
+            : ar
+              ? 'على البطارية (سحب التيار من الجهاز)'
+              : 'On battery (current drawn by the phone)',
+    });
+  } else if (typeof nav.getBattery === 'function') {
+    // Browser: only the level and charging flag are real. Health, voltage and current are NOT available, so we do not invent them.
+    try {
+      const bat = await nav.getBattery();
+      batteryMeasuredBy = 'browser';
+      batteryLevelPercent = Math.round(bat.level * 100);
+      isCharging = bat.charging;
+      readings.push(
+        {
+          id: 'battery_health',
+          label: ar ? 'صحة البطارية' : 'Battery Health',
+          value: ar ? 'غير متاحة' : 'Unavailable',
+          status: 'unavailable',
+          source: 'Live Sensor',
+          detail: ar
+            ? 'قراءة صحة البطارية الحقيقية متاحة في تطبيق أندرويد بس، المتصفح مبيعرضهاش'
+            : 'Real battery health is only available in the Android app; browsers do not expose it',
+        },
+        {
+          id: 'battery_state',
+          label: ar ? 'حالة البطارية' : 'Battery State',
+          value: `${batteryLevelPercent}%`,
+          status: 'normal',
+          source: 'Live Sensor',
+          detail: bat.charging ? (ar ? 'متوصّل بالشاحن' : 'Plugged in') : ar ? 'على البطارية' : 'On battery',
+        },
+      );
     } catch {
       readings.push({
         id: 'battery_health',
@@ -208,32 +432,20 @@ export async function runLiveHardwareScan(
         value: ar ? 'محجوب' : 'Blocked',
         status: 'unavailable',
         source: 'Live Sensor',
-        detail: ar ? 'تم رفض الوصول لواجهة البطارية' : 'Battery Status API denied by browser policy',
+        detail: ar ? 'المتصفح منع قراءة البطارية' : 'The browser blocked battery access',
       });
     }
   } else {
-    readings.push(
-      {
-        id: 'battery_health',
-        label: ar ? 'صحة البطارية' : 'Battery Health',
-        value: ar ? 'محمي من النظام' : 'OS Protected',
-        status: 'unavailable',
-        source: 'Live Sensor',
-        detail: ar
-          ? 'متصفح iOS/Safari يقيد قراءة البطارية؛ تحقق من الإعدادات > البطارية'
-          : 'iOS/Safari restricts Web Battery API; check Settings > Battery',
-      },
-      {
-        id: 'charging_current',
-        label: ar ? 'تيار الشحن' : 'Charging Current',
-        value: ar ? 'يتطلب مقياس USB' : 'External Meter Req.',
-        status: 'unavailable',
-        source: 'Live Sensor',
-        detail: ar
-          ? 'المتصفح لا يقرأ تيار PMIC المباشر على هذا النظام'
-          : 'Browser cannot read raw PMIC mA on this OS',
-      },
-    );
+    readings.push({
+      id: 'battery_health',
+      label: ar ? 'صحة البطارية' : 'Battery Health',
+      value: ar ? 'غير متاحة' : 'Unavailable',
+      status: 'unavailable',
+      source: 'Live Sensor',
+      detail: ar
+        ? 'المتصفح ده مبيسمحش بقراءة البطارية. شوف الإعدادات > البطارية، أو استخدم تطبيق أندرويد'
+        : 'This browser does not allow battery reads. Check Settings > Battery, or use the Android app',
+    });
   }
 
   onStage?.(
@@ -367,6 +579,10 @@ export async function runLiveHardwareScan(
     detail: ar ? `الشبكة: ${networkType}` : `Network: ${networkType}`,
   });
 
+  onStage?.(ar ? 'فحص حساس البصمة (بعد موافقتك)...' : 'Testing the fingerprint sensor (with your permission)...', 94);
+  const fp = await probeFingerprint(ar, options.askFingerprintConsent);
+  readings.push(fp.reading);
+
   onStage?.(ar ? 'اكتمل الفحص المباشر' : 'Scan complete', 100);
 
   return {
@@ -378,6 +594,9 @@ export async function runLiveHardwareScan(
     batteryLevelPercent,
     isCharging,
     voltageEstimateMv,
+    batteryTempC,
+    batteryMeasuredBy,
+    fingerprintStatus: fp.status,
     micStatus: micProbe.status,
     cameraStatus,
     motionSensorStatus,

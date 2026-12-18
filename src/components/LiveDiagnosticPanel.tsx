@@ -20,6 +20,7 @@ export const LiveDiagnosticPanel: React.FC<LiveDiagnosticPanelProps> = ({
   const [stageLabel, setStageLabel] = useState('');
   const [progress, setProgress] = useState(0);
   const [portImgFailed, setPortImgFailed] = useState(false);
+  const [consent, setConsent] = useState<{ resolve: (ok: boolean) => void } | null>(null);
 
   const handleRunScan = async () => {
     if (scanning) return;
@@ -31,10 +32,25 @@ export const LiveDiagnosticPanel: React.FC<LiveDiagnosticPanelProps> = ({
         : 'Requesting hardware & sensor permissions...',
     );
     try {
-      const result = await runLiveHardwareScan(lang, (label, pct) => {
-        setStageLabel(label);
-        setProgress(pct);
-      });
+      const result = await runLiveHardwareScan(
+        lang,
+        (label, pct) => {
+          setStageLabel(label);
+          setProgress(pct);
+        },
+        {
+          // clear permission question before the fingerprint test
+          askFingerprintConsent: () =>
+            new Promise<boolean>((resolve) =>
+              setConsent({
+                resolve: (ok) => {
+                  setConsent(null);
+                  resolve(ok);
+                },
+              }),
+            ),
+        },
+      );
       onReportReady(result);
     } finally {
       setScanning(false);
@@ -92,6 +108,29 @@ export const LiveDiagnosticPanel: React.FC<LiveDiagnosticPanelProps> = ({
               className="h-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-200"
               style={{ width: `${progress}%` }}
             />
+          </div>
+        </div>
+      )}
+
+      {consent && (
+        <div className="rounded-xl p-3.5 space-y-2.5 border border-sky-400/40 bg-sky-500/10">
+          <p className="text-sm font-semibold text-white">{t.fpConsentTitle}</p>
+          <p className="text-xs text-slate-300 leading-relaxed">{t.fpConsentDesc}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => consent.resolve(true)}
+              className="min-h-[40px] px-4 rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-semibold"
+            >
+              {t.fpAllow}
+            </button>
+            <button
+              type="button"
+              onClick={() => consent.resolve(false)}
+              className="min-h-[40px] px-4 rounded-lg bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold"
+            >
+              {t.fpSkip}
+            </button>
           </div>
         </div>
       )}

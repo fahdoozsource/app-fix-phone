@@ -28,6 +28,7 @@ import {
 } from './lib/firebase';
 import { UI_STRINGS } from './lib/i18n';
 import { diagnoseRequest } from './lib/api';
+import { probeLabel } from './lib/format';
 import {
   compareSemver,
   getInstalledAppVersion,
@@ -98,6 +99,7 @@ function DooZAppContent() {
 
   const [messages, setMessages] = useState<DiagnosticMessage[]>([]);
   const [liveReport, setLiveReport] = useState<LiveDiagnosticReport | null>(null);
+  const [chatEnded, setChatEnded] = useState(false);
   const [suspectedComponent, setSuspectedComponent] = useState('');
   const [confidence, setConfidence] = useState(45);
   const [readyForPlan, setReadyForPlan] = useState(false);
@@ -208,7 +210,13 @@ function DooZAppContent() {
   }, [user, pendingFirestoreFix, refreshKnowledge]);
 
   const handleToggleLanguage = () => {
-    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
+    const next: AppLanguage = lang === 'ar' ? 'en' : 'ar';
+    setLang(next);
+    if (repairPlan) {
+      // the repair steps were written in the old language: rebuild them in the new one (or drop them if the plan is not on screen)
+      if (screen === 'results') void handleGeneratePlan(next);
+      else setRepairPlan(null);
+    }
   };
 
   const handleApplyAppUpdate = async () => {
@@ -267,6 +275,7 @@ function DooZAppContent() {
         };
 
         setMessages([...nextHistory, agentMsg]);
+        setChatEnded(Boolean(data.ended));
         setSuspectedComponent(data.suspectedComponent || targetDevice.faultCategory);
         setConfidence(typeof data.confidence === 'number' ? data.confidence : 60);
         setReadyForPlan(Boolean(data.readyForPlan));
@@ -284,6 +293,7 @@ function DooZAppContent() {
 
   const handleStartDiagnosis = (selection: DeviceSelection) => {
     brainSession.current = '';
+    setChatEnded(false);
     setDevice(selection);
     setMessages([]);
     setRepairPlan(null);
@@ -315,30 +325,27 @@ function DooZAppContent() {
 
   const handleLiveReportReady = (report: LiveDiagnosticReport) => {
     setLiveReport(report);
-    const summaryText =
-      lang === 'ar'
-        ? `اكتمل الفحص المباشر للعتاد: البطارية ${
-            report.batteryHealthPercent !== null
-              ? `${report.batteryHealthPercent}%`
-              : report.batteryHealthLabel
-          }، تيار الشحن ${report.chargingCurrentLabel}، الميكروفون ${report.micStatus}، الكاميرا ${report.cameraStatus}، المستشعر ${report.motionSensorStatus}.`
-        : `Completed live hardware scan: Battery ${
-            report.batteryHealthPercent !== null
-              ? `${report.batteryHealthPercent}%`
-              : report.batteryHealthLabel
-          }, Charging ${report.chargingCurrentLabel}, Mic ${report.micStatus}, Camera ${report.cameraStatus}, IMU ${report.motionSensorStatus}.`;
+    const ar = lang === 'ar';
+    const pl = (st: string) => probeLabel(st, lang);
+    const health = report.batteryHealthPercent !== null ? `${report.batteryHealthPercent}%` : ar ? 'غير متاحة' : 'unavailable';
+    const level = report.batteryLevelPercent !== null ? `${report.batteryLevelPercent}%` : ar ? 'غير معروف' : 'unknown';
+    const temp = report.batteryTempC !== null ? ` (${report.batteryTempC}°C)` : '';
+    const summaryText = ar
+      ? `اكتمل الفحص المباشر للعتاد: صحة البطارية ${health}، مستوى الشحن ${level}${temp}، تيار الشحن ${report.chargingCurrentLabel}، الميكروفون ${pl(report.micStatus)}، الكاميرا ${pl(report.cameraStatus)}، حساس الحركة ${pl(report.motionSensorStatus)}، البصمة ${pl(report.fingerprintStatus)}.`
+      : `Live hardware scan finished: battery health ${health}, charge level ${level}${temp}, charging current ${report.chargingCurrentLabel}, microphone ${pl(report.micStatus)}, camera ${pl(report.cameraStatus)}, motion sensor ${pl(report.motionSensorStatus)}, fingerprint ${pl(report.fingerprintStatus)}.`;
     const scanMsg: DiagnosticMessage = {
       id: `scan_${Date.now()}`,
       role: 'user',
       text: summaryText,
       timestamp: new Date().toISOString(),
+      auto: true,
     };
     const nextHistory = [...messages, scanMsg];
     setMessages(nextHistory);
     void callDiagnosticAgent(device, nextHistory, report);
   };
 
-  const handleGeneratePlan = async () => {
+  const handleGeneratePlan = async (langOverride?: AppLanguage) => {
     setLoadingPlan(true);
     setChatError(null);
     try {
@@ -347,7 +354,7 @@ function DooZAppContent() {
         history: messages,
         liveReport,
         clientVerifiedFixes: verifiedFixes.slice(0, 20),
-        language: lang,
+        language: langOverride ?? lang,
         sessionId: brainSession.current,
       });
       const data = await res.json();
@@ -505,6 +512,7 @@ function DooZAppContent() {
   };
 
   const handleStartNewRepair = () => {
+    setChatEnded(false);
     setMessages([]);
     setRepairPlan(null);
     setCompletedStepNumbers([]);
@@ -593,25 +601,6 @@ function DooZAppContent() {
               <Languages className="w-3.5 h-3.5 shrink-0" />
               <span>{lang === 'ar' ? 'EN' : 'عربي'}</span>
             </button>
-
-            {user ? (
-              <button
-                type="button"
-                onClick={() => setScreen('knowledge')}
-                className="min-h-[36px] px-3 py-1 rounded-lg bg-white/8 border border-white/12 text-slate-100 text-xs font-semibold hover:bg-white/15 transition-colors whitespace-nowrap shrink-0 max-w-[130px] truncate"
-              >
-                {user.displayName || user.email || t.nav.account}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="min-h-[36px] px-3 py-1 rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-semibold hover:from-blue-500 hover:to-sky-400 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.nav.signIn}</span>
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -688,7 +677,9 @@ function DooZAppContent() {
             errorMessage={chatError}
             onSendMessage={handleSendMessage}
             onLiveReportReady={handleLiveReportReady}
-            onGeneratePlan={handleGeneratePlan}
+            onGeneratePlan={() => void handleGeneratePlan()}
+            chatEnded={chatEnded}
+            onNewDiagnosis={() => device && handleStartDiagnosis(device)}
             onBackHome={() => setScreen('home')}
           />
         )}
