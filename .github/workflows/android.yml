@@ -89,13 +89,24 @@ jobs:
             DooZ-FIX-PHONE.apk
             android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
-      - name: Publish to a GitHub release
+      - name: Publish to a GitHub release (main/worker-brain = apk-latest)
         if: github.ref_name == 'main' || github.ref_name == 'worker-brain'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
           name: Latest APK
           body: "DooZ-FIX-PHONE.apk = signed release build (for stores and sharing). app-debug.apk = test build."
+          files: |
+            DooZ-FIX-PHONE.apk
+            android/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+      - name: Publish test build (other branches = apk-test, never touches apk-latest)
+        if: github.ref_name != 'main' && github.ref_name != 'worker-brain'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-test
+          name: Test APK (branch build, not the public one)
+          body: "Test build from branch ${{ github.ref_name }}. The normal download is the apk-latest release."
           files: |
             DooZ-FIX-PHONE.apk
             android/app/build/outputs/apk/debug/app-debug.apk
