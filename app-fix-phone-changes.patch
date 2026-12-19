@@ -1,0 +1,3 @@
+44e3966 refactor: app is a pure client of the Cloudflare Worker brain — Firebase removed entirely
+99f306a fix(auth): Google sign-in fallback for WebView + visible errors
+9fc97db chore: docs + package cleanup — zero behavior change
