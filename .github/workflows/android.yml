@@ -57,7 +57,15 @@ jobs:
           grep -n "versionCode\|versionName" android/app/build.gradle
       - name: Build debug and release APKs
         working-directory: android
-        run: ./gradlew assembleDebug assembleRelease --no-daemon
+        run: |
+          set +e
+          ./gradlew assembleDebug assembleRelease --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # show the real compile errors as annotations (readable from the API too)
+            grep -E "error:|\.java:[0-9]+|What went wrong|Execution failed|cannot find symbol|symbol:|location:|Could not|requires" "$RUNNER_TEMP/gradle.log" | head -25 | while IFS= read -r l; do echo "::error::${l:0:300}"; done
+          fi
+          exit $code
       - name: Sign release APK
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
