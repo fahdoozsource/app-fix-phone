@@ -137,13 +137,6 @@ public class DeviceHealthPlugin extends Plugin {
 
             Double healthPct = null;
             String method = "unavailable";
-            if (Build.VERSION.SDK_INT >= 34 && bm != null) {
-                int soh = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH);
-                if (soh > 0 && soh <= 100) {
-                    healthPct = (double) soh;
-                    method = "os";
-                }
-            }
             if (healthPct == null && fullSys > 0 && design > 0) {
                 double p = fullSys / design * 100.0;
                 if (p >= 40 && p <= 115) {
