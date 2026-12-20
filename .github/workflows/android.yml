@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      VITE_BRAIN_URL: https://dooz-fix-phone.fahdooz.workers.dev
+      VITE_BRAIN_URL: https://doozfixphone.fahdooz.workers.dev
       VITE_APP_KEY: ${{ secrets.VITE_APP_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -29,17 +29,25 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+      - name: Check types
+        run: npm run lint
+      - name: Test diagnostics
+        run: npm test
       - name: Build web app
         run: npm run build
       - name: Add Android platform
         run: |
           npx cap add android
           npx cap sync android
+          cp native-android/MainActivity.java native-android/DeviceHealthPlugin.java android/app/src/main/java/com/doozfix/phone/
+          cp -R native-android/res/. android/app/src/main/res/
+          sed -i 's|@mipmap/ic_launcher_round|@drawable/dooz_icon|; s|@mipmap/ic_launcher|@drawable/dooz_icon|' android/app/src/main/AndroidManifest.xml
+          sed -i "/dependencies {/a\    implementation 'androidx.biometric:biometric:1.1.0'" android/app/build.gradle
       - name: Allow camera and microphone (needed for the live device check)
         run: |
           MF=android/app/src/main/AndroidManifest.xml
-          sed -i '/android.permission.INTERNET/a\    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />' "$MF"
+          sed -i '/android.permission.INTERNET/a\    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />' "$MF"
           grep -n "uses-permission\|uses-feature" "$MF"
       - name: Set app version (increases on every build so updates install over old ones)
         run: |
@@ -54,7 +62,7 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          if [ -z "$KS_B64" ]; then echo "No signing key set - skipping signed release"; exit 0; fi
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then echo "Signing configuration is incomplete"; exit 1; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
           UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
@@ -72,6 +80,7 @@ jobs:
             android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
       - name: Publish to a GitHub release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest

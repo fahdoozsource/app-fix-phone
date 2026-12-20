@@ -1,0 +1,73 @@
+package com.doozfix.phone;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
+import androidx.annotation.NonNull;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/** Reports Android battery properties only when available; no recordings or biometric data are stored. */
+@CapacitorPlugin(name = "DeviceHealth")
+public class DeviceHealthPlugin extends Plugin {
+  @PluginMethod public void getBattery(PluginCall call) {
+    try {
+      Context context = getContext();
+      JSObject data = new JSObject();
+      Intent battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+      if (battery != null) {
+        int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+        if (level >= 0 && scale > 0 && level <= scale) data.put("levelPct", Math.round(100.0 * level / scale));
+        int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        if (status != -1 && status != BatteryManager.BATTERY_STATUS_UNKNOWN) data.put("charging", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+        int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
+        if (voltage > 0) data.put("voltageMv", voltage);
+        int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+        if (temp != Integer.MIN_VALUE) data.put("temperatureC", temp / 10.0);
+      }
+      BatteryManager manager = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+      if (manager != null) {
+        long microamps = manager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+        // Android specifies microamperes, with sign retained; sentinel values are unavailable.
+        if (microamps != Long.MIN_VALUE && microamps != Integer.MIN_VALUE) data.put("currentMa", microamps / 1000.0);
+      }
+      call.resolve(data);
+    } catch (Exception error) { call.reject("battery_unavailable", error); }
+  }
+
+  @PluginMethod public void testBiometric(PluginCall call) {
+    if (!(getActivity() instanceof FragmentActivity)) { call.reject("activity_unavailable"); return; }
+    FragmentActivity activity = (FragmentActivity) getActivity();
+    int status = BiometricManager.from(activity).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+    if (status != BiometricManager.BIOMETRIC_SUCCESS) {
+      JSObject out = new JSObject(); out.put("result", "unavailable"); call.resolve(out); return;
+    }
+    activity.runOnUiThread(() -> {
+      try {
+        BiometricPrompt prompt = new BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), new BiometricPrompt.AuthenticationCallback() {
+          @Override public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+            JSObject out = new JSObject(); out.put("result", "success"); call.resolve(out);
+          }
+          @Override public void onAuthenticationError(int code, @NonNull CharSequence message) {
+            JSObject out = new JSObject(); out.put("result", "cancelled_or_unavailable"); call.resolve(out);
+          }
+        });
+        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+          .setTitle(call.getString("title", "Biometric check"))
+          .setSubtitle(call.getString("subtitle", ""))
+          .setNegativeButtonText(call.getString("cancelText", "Cancel"))
+          .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build();
+        prompt.authenticate(info);
+      } catch (Exception error) { call.reject("biometric_unavailable", error); }
+    });
+  }
+}
