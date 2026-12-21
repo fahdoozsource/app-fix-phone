@@ -13,3 +13,10 @@ export function splitReply(text:string):ReplyBlock[] {
   }
   return blocks;
 }
+
+// Remove an unsolicited stock introduction, never an answer to a question about identity.
+export function removeStockIntroduction(text:string, userText:string): string {
+  if (/ذكاء|روبوت|بوت|مين انت|من أنت|who are you|\bai\b|artificial intelligence/i.test(userText)) return text;
+  const cleaned=text.replace(/^\s*أنا وكيل ذكاء اصطناعي من\s+DooZ(?:\s+FIX)?\s+PHONE[.،!]?\s*/i,'').trim();
+  return cleaned || text;
+}

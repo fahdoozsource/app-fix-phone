@@ -3,6 +3,9 @@ package com.doozfix.phone;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
@@ -57,6 +60,29 @@ public class DeviceHealthPlugin extends Plugin {
       if (power != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data.put("thermalStatus", power.getCurrentThermalStatus());
       call.resolve(data);
     } catch (Exception error) { call.reject("battery_unavailable", error); }
+  }
+
+  /** System connectivity metadata only; does not test SIM, signal strength or hardware. */
+  @PluginMethod public void getNetworkStatus(PluginCall call) {
+    try {
+      ConnectivityManager manager = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+      JSObject out = new JSObject();
+      if (manager == null) { call.resolve(out); return; }
+      Network network = manager.getActiveNetwork();
+      out.put("active", network != null);
+      if (network != null) {
+        NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+        if (caps != null) {
+          String transport = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ? "vpn" :
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "wifi" :
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "cellular" : "other";
+          out.put("transport", transport);
+          out.put("validated", caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+          out.put("captivePortal", caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL));
+        }
+      }
+      call.resolve(out);
+    } catch (Exception error) { call.reject("network_unavailable", error); }
   }
 
   /** Opens Android's own battery usage screen; this does not enumerate or stop apps. */

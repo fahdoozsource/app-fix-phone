@@ -1,3 +1,4 @@
+import type { NativeNetwork } from './nativeHealth';
 import type { AppLanguage, FaultCategory, HardwareReading, LiveDiagnosticReport } from '../types';
 
 type State = 'verified' | 'denied' | 'unavailable';
@@ -18,6 +19,7 @@ async function media(kind: 'audio' | 'video'): Promise<State> {
 
 export function scanScope(category?: FaultCategory, fault = '') {
   return {
+    network: category === 'الشبكة والإشارة',
     battery: category === 'البطارية والشحن' || category === 'الأداء والسخونة' || category === 'المياه والرطوبة' || category === 'الجهاز لا يعمل' || category === 'اللوحة الأم',
     microphone: category === 'الصوت' && /ميكروفون|مايك|microphone|mic/i.test(fault),
     camera: category === 'الكاميرا',
@@ -65,4 +67,22 @@ export async function runLiveHardwareScan(lang: AppLanguage, onStage?: ScanStage
   const scopedReadings = readings.filter(r => relevant.has(r.id));
   onStage?.(ar ? 'اكتمل الفحص' : 'Scan complete', 100);
   return { scannedAt: new Date().toISOString(), batteryHealthPercent: null, batteryHealthLabel: unavailable, chargingCurrentMa: null, chargingCurrentLabel: unavailable, batteryLevelPercent, isCharging, voltageEstimateMv: null, micStatus, cameraStatus, motionSensorStatus, networkType: navigator.onLine ? (ar ? 'متصل' : 'Online') : (ar ? 'غير متصل' : 'Offline'), cpuCores: navigator.hardwareConcurrency || 0, deviceMemoryGb: typeof nav.deviceMemory === 'number' ? nav.deviceMemory : null, readings: scopedReadings };
+}
+
+// These are Android's connection state indicators, never signal strength or proof of hardware health.
+export function networkReadings(network: NativeNetwork | null, lang: AppLanguage): HardwareReading[] {
+  const ar=lang==='ar';
+  const unavailable=ar?'غير متاح':'Unavailable';
+  const detail=ar?'حالة النظام لحظة الفحص فقط؛ لا تحدد قوة الإشارة أو سلامة الشريحة أو سبب العطل.':'System state at check time only; it does not establish signal strength, SIM health or the fault cause.';
+  const row=(id:string,label:string,value:string,available:boolean):HardwareReading=>({id,label,value,status:available?'normal':'unavailable',source:'Live Sensor',detail});
+  const active=typeof network?.active==='boolean';
+  const transport=network?.transport;
+  const labels={wifi:ar?'واي فاي':'Wi-Fi',cellular:ar?'بيانات الهاتف':'Mobile data',vpn:'VPN',other:ar?'نوع آخر':'Other'};
+  return [
+    row('network_active',ar?'شبكة نشطة':'Active network',active?(network?.active?(ar?'موجودة':'Present'):(ar?'لا توجد شبكة نشطة':'No active network')):unavailable,active),
+    row('network_transport',ar?'نوع الاتصال':'Connection type',transport && labels[transport] || unavailable,!!transport),
+    row('network_validated',ar?'تحقق أندرويد من الإنترنت':'Android internet validation',typeof network?.validated==='boolean'?(network.validated?(ar?'تم التحقق':'Validated'):(ar?'لم يتحقق أو لم يكتمل التحقق':'Not validated or validation incomplete')):unavailable,typeof network?.validated==='boolean'),
+    row('network_captive',ar?'صفحة تسجيل دخول للشبكة':'Network sign-in page',typeof network?.captivePortal==='boolean'?(network.captivePortal?(ar?'يرصدها النظام':'Detected by system'):(ar?'لم يرصدها النظام':'Not detected by system')):unavailable,typeof network?.captivePortal==='boolean'),
+    row('network_signal',ar?'قوة إشارة الشريحة وسلامتها':'Cellular signal and SIM health',unavailable,false),
+  ];
 }
