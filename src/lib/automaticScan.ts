@@ -6,7 +6,7 @@ export function canSendAutomaticScan(messages: DiagnosticMessage[], sessionId: s
 }
 
 export function scanMessageText(report: LiveDiagnosticReport, title: string): string {
-  return `${title}:\n${shareableReadings(report).map(reading => `${reading.label}: ${reading.value}`).join('\n')}`;
+  return `${title}:\n${shareableReadings(report).map(reading => `${reading.label}: ${reading.value}${reading.detail ? ` (${reading.detail})` : ""}`).join('\n')}`;
 }
 
 // Current and charge counter values vary across Android devices and are not USB input measurements.
