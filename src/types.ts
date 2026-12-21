@@ -3,19 +3,25 @@ export type AppLanguage = 'ar' | 'en';
 export type AppScreen = 'home' | 'diagnose' | 'results' | 'knowledge';
 
 export type FaultCategory =
-  | 'Power & Charging'
-  | 'Battery & Thermal'
-  | 'Display & Touch'
-  | 'Audio & Mic'
-  | 'Camera & Sensors'
-  | 'Network & Connectivity'
-  | 'Boot & Firmware'
-  | 'Other';
+  | 'ميزة أو إعداد مش عارف أشغّله'
+  | 'الشاشة واللمس'
+  | 'البطارية والشحن'
+  | 'الكاميرا'
+  | 'الشبكة والإشارة'
+  | 'الصوت'
+  | 'الأداء والسخونة'
+  | 'المياه والرطوبة'
+  | 'الأزرار والحساسات'
+  | 'الجهاز لا يعمل'
+  | 'اللوحة الأم'
+  | 'أعطال أخرى';
 
 export interface DeviceSelection {
   brand: string;
   model: string;
   faultCategory: FaultCategory;
+  /** العيب بالتحديد كما يختاره المستخدم (نظير القوائم في الموقع) */
+  fault: string;
   faultDescription: string;
 }
 
@@ -31,6 +37,7 @@ export interface HardwareReading {
 
 export interface LiveDiagnosticReport {
   scannedAt: string;
+  androidBattery?: { voltageMv?: number; temperatureC?: number; currentMa?: number; chargeCounterMah?: number; healthCode?: number; pluggedCode?: number; technology?: string; thermalStatus?: number; charging?: boolean; levelPct?: number };
   batteryHealthPercent: number | null;
   batteryHealthLabel: string;
   chargingCurrentMa: number | null;
@@ -50,6 +57,8 @@ export interface LiveDiagnosticReport {
 export interface DiagnosticMessage {
   id: string;
   role: 'user' | 'agent';
+  /** Automatic scan message, not typed by the user. */
+  auto?: boolean;
   text: string;
   timestamp: string;
   quickReplies?: string[];
@@ -75,42 +84,4 @@ export interface RepairPlan {
   groundedFromFixIds: string[];
   groundedSourceNote: string;
   steps: RepairStep[];
-}
-
-export interface VerifiedFixRecord {
-  id: string;
-  brand: string;
-  model: string;
-  faultCategory: string;
-  faultDescription: string;
-  rootCause: string;
-  safetyNotice: string;
-  diagnosticSummary: string;
-  steps: string[];
-  resolvedCount: number;
-  notResolvedCount?: number;
-  updatedAt: string;
-  source: 'community' | 'firestore' | 'baseline';
-}
-
-export interface UserSessionRecord {
-  id: string;
-  brand: string;
-  model: string;
-  faultDescription: string;
-  rootCause: string;
-  safetyNotice: string;
-  outcome: 'in_progress' | 'resolved' | 'not_resolved';
-  completedSteps: number;
-  totalSteps: number;
-  updatedAt: string;
-}
-
-export interface AppVersionInfo {
-  currentVersion: string;
-  latestVersion: string;
-  updateAvailable: boolean;
-  releaseNotesAr: string;
-  releaseNotesEn: string;
-  releasedAt: string;
 }
