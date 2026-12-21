@@ -8,7 +8,8 @@ export function chargingSymptom(fault: string): string | null {
     'مش بيشحن': 'no-charge', 'الشحن بطيء': 'slow-charge',
     'الشحن بيفصل ويوصل': 'intermittent-charge', 'البطارية بتسخن وقت الشحن': 'heat-while-charging',
   };
-  return known[fault] ?? null;
+  const matches = fault.split('، ').map(part => known[part]).filter(Boolean);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 // The Worker currently describes every entry in measurements as technician evidence.

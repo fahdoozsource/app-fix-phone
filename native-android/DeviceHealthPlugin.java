@@ -6,6 +6,7 @@ import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
+import android.provider.Settings;
 import androidx.annotation.NonNull;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
@@ -56,6 +57,19 @@ public class DeviceHealthPlugin extends Plugin {
       if (power != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data.put("thermalStatus", power.getCurrentThermalStatus());
       call.resolve(data);
     } catch (Exception error) { call.reject("battery_unavailable", error); }
+  }
+
+  /** Opens Android's own battery usage screen; this does not enumerate or stop apps. */
+  @PluginMethod public void openBatteryUsage(PluginCall call) {
+    try {
+      Intent intent = new Intent("android.intent.action.POWER_USAGE_SUMMARY");
+      if (intent.resolveActivity(getContext().getPackageManager()) == null) {
+        intent = new Intent(Settings.ACTION_SETTINGS);
+      }
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      getContext().startActivity(intent);
+      JSObject out = new JSObject(); out.put("opened", true); call.resolve(out);
+    } catch (Exception error) { call.reject("settings_unavailable", error); }
   }
 
   @PluginMethod public void testBiometric(PluginCall call) {
