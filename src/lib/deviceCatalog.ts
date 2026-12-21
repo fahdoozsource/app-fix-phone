@@ -1,9 +1,56 @@
 import type { FaultCategory } from '../types';
-
 export interface BrandCatalogEntry {
   brand: string;
   models: string[];
 }
+// ===== مطابق للموقع 1:1 (public/phones.js) — نفس ترتيب الماركات والموديلات والعناصر بالظبط =====
+// أي تعديل هنا لازم يتغيّر معاه public/phones.js (اختبار المطابقة في tests/app-site-parity.test.mjs بيمنع أي اختلاف)
+export const POPUP_FAULT = 'الكاميرا المنبثقة مش بتطلع';
+// موبايلات الكاميرا المنبثقة: العيب الخاص بيها بيظهر لها بس (في فئة الكاميرا) — نفس منطق الموقع
+export const POPUP_PHONES: Record<string, string[]> = {
+  'Samsung': [
+    'Galaxy A80',
+  ],
+  'Oppo': [
+    'F11 Pro',
+    'Reno',
+    'Reno 2',
+  ],
+  'Honor': [
+    'Honor 9X',
+    'Honor 9X Pro',
+  ],
+  'Xiaomi': [
+    'Mi 9T',
+    'Mi 9T Pro',
+    'Poco F2 Pro',
+  ],
+  'Redmi': [
+    'Redmi K20',
+    'Redmi K20 Pro',
+    'Redmi K30 Pro',
+  ],
+  'Realme': [
+    'Realme X',
+  ],
+  'OnePlus': [
+    'OnePlus 7 Pro',
+    'OnePlus 7T Pro',
+  ],
+  'Huawei': [
+    'Y9 Prime (2019)',
+    'P Smart Z',
+    'Y9s',
+  ],
+  'Vivo': [
+    'V15',
+    'V15 Pro',
+    'V17 Pro',
+  ],
+  'Motorola': [
+    'Motorola One Hyper',
+  ],
+};
 
 export const PHONE_CATALOG: BrandCatalogEntry[] = [
   {
@@ -204,6 +251,18 @@ export const PHONE_CATALOG: BrandCatalogEntry[] = [
       'Poco X7',
       'Poco X6 Pro',
       'Poco X3 Pro',
+      'Poco M7',
+      'Poco C75',
+      'Poco C65',
+      'Mi 8',
+      'Mi MIX 2',
+      'Mi 6',
+      'Mi 5',
+    ],
+  },
+  {
+    brand: 'Redmi',
+    models: [
       'Redmi Note 15 Pro+',
       'Redmi Note 15 Pro',
       'Redmi Note 15',
@@ -222,7 +281,6 @@ export const PHONE_CATALOG: BrandCatalogEntry[] = [
       'Redmi Note 7',
       'Redmi Note 5',
       'Redmi Note 4',
-      'Poco M7',
       'Redmi 14C',
       'Redmi 13',
       'Redmi 13C',
@@ -233,15 +291,9 @@ export const PHONE_CATALOG: BrandCatalogEntry[] = [
       'Redmi 6A',
       'Redmi 5A',
       'Redmi 4A',
-      'Poco C75',
-      'Poco C65',
       'Redmi A5',
       'Redmi A4',
       'Redmi A3',
-      'Mi 8',
-      'Mi MIX 2',
-      'Mi 6',
-      'Mi 5',
     ],
   },
   {
@@ -762,159 +814,157 @@ export const PHONE_CATALOG: BrandCatalogEntry[] = [
       'Itel A16 Plus',
     ],
   },
+  { brand: 'Other', models: [] },
+];
+
+// فئات العيوب وعيوبها: نفس قايمة الموقع بالترتيب والمحتوى
+export const FAULT_CATEGORIES: { category: FaultCategory; presets: string[] }[] = [
   {
-    brand: 'Other',
-    models: ['Custom Model'],
+    category: 'ميزة أو إعداد مش عارف أشغّله',
+    presets: [
+      'نقل البيانات',
+      'النسخ الاحتياطي',
+      'تغيير الرنة',
+      'مشاركة الإنترنت',
+      'تسجيل الشاشة',
+      'وضع الطوارئ',
+      'حاجة تانية (هكتبها في الوصف)',
+    ],
+  },
+  {
+    category: 'الشاشة واللمس',
+    presets: [
+      'اللمس مش بيستجيب أحيانًا',
+      'اللمس بيتحرك لوحده',
+      'الشاشة بتطفي وتنوّر لوحدها أو بتترعش',
+      'السطوع بيتغير لوحده',
+      'خطوط خضرا أو وردي في الشاشة',
+      'الشاشة بيضا أو خضرا بالكامل',
+      'مفيش إضاءة في الشاشة',
+      'مشكلة في المفصلة أو الشاشة القابلة للطي',
+    ],
+  },
+  {
+    category: 'البطارية والشحن',
+    presets: [
+      'البطارية بتخلص بسرعة',
+      'النسبة بتعلى أو بتنقص فجأة',
+      'الموبايل بيفصل وفيه شحن',
+      'بيفصل ولما يفتح النسبة تبقى أعلى أو أقل',
+      'النسبة ثابتة وبعدين تقع مرة واحدة',
+      'مش بيشحن',
+      'الشحن بطيء',
+      'الشحن بيفصل ويوصل',
+      'البطارية بتسخن وقت الشحن',
+      'البطارية منفوخة',
+      'الشاحن أو المنفذ فيه مشكلة',
+      'الشحن السريع مش شغال',
+      'رسالة رطوبة في منفذ الشحن',
+    ],
+  },
+  {
+    category: 'الكاميرا',
+    presets: [
+      'الكاميرا الخلفية مش بتفتح',
+      'الكاميرا الأمامية مش بتفتح',
+      'الصورة مش واضحة',
+      'فيه بقعة في الصورة',
+      'الكاميرا بتهنج أو بتقفل',
+      'الفلاش مش شغال',
+      'الفوكس مش بيثبت',
+    ],
+  },
+  {
+    category: 'الشبكة والإشارة',
+    presets: [
+      'الواي فاي مش بيتصل',
+      'الواي فاي بيفصل',
+      'البلوتوث مش بيشتغل',
+      'البلوتوث مش بيلقط',
+      'الشريحة مش بتتقرأ',
+      'الشبكة ضعيفة دايمًا',
+      'الإنترنت ضعيف أو بيفصل',
+      'المكالمات بتفصل لوحدها',
+    ],
+  },
+  {
+    category: 'الصوت',
+    presets: [
+      'السماعة الخارجية واطية أو بتقطع',
+      'مش سامع المتصل (سماعة الأذن)',
+      'سماعة الأذن صوتها واطي أو وش',
+      'الطرف التاني مش بيسمعني (المايك)',
+      'الصوت مشوش',
+      'الهيدفون مش بيشتغل',
+    ],
+  },
+  {
+    category: 'الأداء والسخونة',
+    presets: [
+      'الجهاز بيسخن',
+      'الجهاز بطيء أو بيهنج',
+      'بيعمل ريستارت لوحده',
+      'التطبيقات بتقفل',
+      'الذاكرة ممتلئة',
+      'مشكلة ظهرت بعد التحديث',
+    ],
+  },
+  {
+    category: 'المياه والرطوبة',
+    presets: [
+      'نزلت عليه مية أو سوائل',
+      'ظهرت رطوبة جوه الكاميرا',
+      'ظهرت رطوبة تحت الشاشة',
+    ],
+  },
+  {
+    category: 'الأزرار والحساسات',
+    presets: [
+      'زرار الباور',
+      'زرار الصوت',
+      'البصمة',
+      'الاهتزاز',
+      'حساس المكالمات',
+      'حساس دوران الشاشة',
+      'حساس الإضاءة',
+    ],
+  },
+  {
+    category: 'الجهاز لا يعمل',
+    presets: [
+      'مش بيفتح',
+      'معلق على اللوجو',
+      'ريستارت متكرر',
+      'الشاشة سودا والجهاز شغال',
+    ],
+  },
+  {
+    category: 'اللوحة الأم',
+    presets: [
+      'مشكلة بعد تغيير قطعة معينة',
+      'سخونة من غير سبب أو استخدام',
+    ],
+  },
+  {
+    category: 'أعطال أخرى',
+    presets: [
+      'رسالة خطأ على الشاشة',
+      'رسالة قطعة غير معروفة',
+      'الشبكة أو الصوت فصلوا بعد وقعة',
+      'عيب آخر (هكتبه في الوصف)',
+    ],
   },
 ];
 
-export const FAULT_CATEGORIES: {
-  category: FaultCategory;
-  summary: string;
-  presets: string[];
-}[] = [
-  {
-    category: 'Power & Charging',
-    summary: 'Dead port, loose cable, moisture alert, zero amp draw',
-    presets: [
-      'Phone does not charge or cable only works at an angle',
-      'Moisture detected warning stuck on USB-C port',
-      'Shows charging icon but battery percentage stays flat',
-      'Phone shuts down while it still has charge',
-      'Does not charge',
-      'Charging is slow',
-      'Charging keeps disconnecting and reconnecting',
-      'Charger or charging port problem',
-      'Fast charging does not work',
-      'Moisture warning in the charging port',
-      'Water or liquid got on it',
-      'Moisture appeared inside the camera',
-      'Moisture appeared under the screen',
-    ],
-  },
-  {
-    category: 'Battery & Thermal',
-    summary: 'Rapid drain, shutdown at 30%, hot frame, swollen back',
-    presets: [
-      'Shuts down suddenly around 25-35% battery',
-      'Fast charging throttles and back glass gets hot',
-      'Battery drains overnight while screen is off',
-      'Battery drains fast',
-      'Battery percentage jumps up or down suddenly',
-      'Shuts down and the percentage differs when it turns on again',
-      'Percentage stays flat then drops all at once',
-      'Battery gets hot while charging',
-      'Battery is swollen',
-      'Phone overheats',
-      'Heats up with no reason or use',
-    ],
-  },
-  {
-    category: 'Display & Touch',
-    summary: 'Black screen, ghost touch, dead touch strip, flicker',
-    presets: [
-      'Black screen after drop while calls and haptics still work',
-      'Touchscreen has an unresponsive vertical or horizontal strip',
-      'Green tint or flickering lines at low brightness',
-      'Touch sometimes does not respond',
-      'Touch moves by itself (ghost touch)',
-      'Screen turns off and on by itself or flickers',
-      'Brightness changes by itself',
-      'Green or pink lines on the screen',
-      'Screen is fully white or green',
-      'No backlight on the screen',
-      'Hinge or foldable screen problem',
-    ],
-  },
-  {
-    category: 'Audio & Mic',
-    summary: 'Muffled calls, distorted speaker, dead voice memo',
-    presets: [
-      'Callers cannot hear me unless speakerphone is on',
-      'Bottom loudspeaker sounds crackling or very quiet',
-      'Earpiece audio drops out during calls',
-      'Loudspeaker is quiet or crackling',
-      'Cannot hear the caller (earpiece)',
-      'Earpiece is quiet or noisy',
-      'The other person cannot hear me (microphone)',
-      'Sound is distorted',
-      'Headphones do not work',
-    ],
-  },
-  {
-    category: 'Camera & Sensors',
-    summary: 'Blurry focus, black viewfinder, OIS rattle, Face ID',
-    presets: [
-      'Rear camera stays black or crashes camera app',
-      'Main lens fails to focus and clicks continuously',
-      'Proximity sensor fails to turn off screen on calls',
-      'Rear camera does not open',
-      'Front camera does not open',
-      'Photos are not clear',
-      'There is a spot in the photos',
-      'Camera freezes or closes',
-      'Flash does not work',
-      'Focus will not lock',
-      'Power button',
-      'Volume button',
-      'Fingerprint sensor',
-      'Vibration',
-      'Proximity sensor during calls',
-      'Screen rotation sensor',
-      'Light sensor',
-    ],
-  },
-  {
-    category: 'Network & Connectivity',
-    summary: 'No SIM, greyed Wi-Fi, weak 5G signal, Bluetooth drop',
-    presets: [
-      'No Service or Searching stuck with active SIM inserted',
-      'Wi-Fi and Bluetooth toggle is greyed out',
-      'Cellular signal drops indoors after screen repair',
-      'Wi-Fi will not connect',
-      'Wi-Fi keeps disconnecting',
-      'Bluetooth does not work',
-      'Bluetooth does not find devices',
-      'SIM card is not detected',
-      'Signal is always weak',
-      'Mobile internet is weak or drops',
-      'Calls drop by themselves',
-    ],
-  },
-  {
-    category: 'Boot & Firmware',
-    summary: 'Bootloop on logo, recovery freeze, failed update',
-    presets: [
-      'Stuck in bootloop on manufacturer logo',
-      'Reboots randomly every 3 minutes with kernel panic',
-      'Stuck in recovery mode after OS update',
-      'Phone is slow or freezes',
-      'Restarts by itself',
-      'Apps keep closing',
-      'Storage is full',
-      'Problem started after an update',
-      'Will not turn on',
-      'Stuck on the logo',
-      'Repeated restarts',
-      'Screen is black but the phone is on',
-      'Problem after replacing a part',
-    ],
-  },
-  {
-    category: 'Other',
-    summary: 'A feature you cannot find, error messages, anything uncategorised',
-    presets: [
-      'Transferring data to a new phone',
-      'Backing up my data',
-      'Changing the ringtone',
-      'Sharing internet (hotspot)',
-      'Recording the screen',
-      'Emergency mode',
-      'Something else (I will describe it)',
-      'Error message on the screen',
-      'Unknown part message',
-      'Network or sound stopped after a drop',
-      'Another fault (I will describe it)',
-    ],
-  },
-];
+// اسم الجهاز للعرض من غير تكرار الماركة (زي devName في المخ — «Honor 8A» مش «Honor Honor 8A»)
+export function deviceDisplay(brand: string, model: string): string {
+  const b = String(brand || '').trim();
+  const m = String(model || '').trim();
+  if (!b) return m;
+  const ml = m.toLowerCase();
+  const bl = b.toLowerCase();
+  if (ml.startsWith(bl)) return m;
+  const words = bl.split(/\s+/).filter(Boolean);
+  if (words.some((w) => ml.includes(w))) return m;
+  return `${b} ${m}`;
+}

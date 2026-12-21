@@ -3,19 +3,25 @@ export type AppLanguage = 'ar' | 'en';
 export type AppScreen = 'home' | 'diagnose' | 'results' | 'knowledge';
 
 export type FaultCategory =
-  | 'Power & Charging'
-  | 'Battery & Thermal'
-  | 'Display & Touch'
-  | 'Audio & Mic'
-  | 'Camera & Sensors'
-  | 'Network & Connectivity'
-  | 'Boot & Firmware'
-  | 'Other';
+  | 'ميزة أو إعداد مش عارف أشغّله'
+  | 'الشاشة واللمس'
+  | 'البطارية والشحن'
+  | 'الكاميرا'
+  | 'الشبكة والإشارة'
+  | 'الصوت'
+  | 'الأداء والسخونة'
+  | 'المياه والرطوبة'
+  | 'الأزرار والحساسات'
+  | 'الجهاز لا يعمل'
+  | 'اللوحة الأم'
+  | 'أعطال أخرى';
 
 export interface DeviceSelection {
   brand: string;
   model: string;
   faultCategory: FaultCategory;
+  /** العيب بالتحديد كما يختاره المستخدم (نظير القوائم في الموقع) */
+  fault: string;
   faultDescription: string;
 }
 
