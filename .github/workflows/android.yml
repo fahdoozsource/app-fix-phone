@@ -70,6 +70,10 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias "$KS_ALIAS" \
             --ks-pass env:KS_PASS --key-pass env:KS_PASS --out DooZ-FIX-PHONE.apk "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs DooZ-FIX-PHONE.apk | head -4
+          "$BT/aapt" dump badging DooZ-FIX-PHONE.apk | grep '^package:' > APK-INFO.txt
+          grep -q "name='com.doozfix.phone'" APK-INFO.txt
+          "$BT/apksigner" verify --print-certs DooZ-FIX-PHONE.apk | grep 'certificate SHA-256 digest' >> APK-INFO.txt
+          sha256sum DooZ-FIX-PHONE.apk >> APK-INFO.txt
           rm -f "$RUNNER_TEMP/release.p12"
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -77,8 +81,8 @@ jobs:
           name: DooZ-FIX-PHONE-apk
           path: |
             DooZ-FIX-PHONE.apk
-            android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: warn
+            APK-INFO.txt
+          if-no-files-found: error
       - name: Publish to a GitHub release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2

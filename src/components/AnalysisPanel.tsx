@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, ShieldAlert } from 'lucide-react';
 import { brainRequest } from '../lib/api';
+import { chargingReadings } from '../lib/chargingReadings';
 import type { AppLanguage, DeviceSelection, DiagnosticMessage, LiveDiagnosticReport } from '../types';
 
 type Analysis = { level?: string; part_if_any?: unknown; customer_message_ar?: string; customer_message_en?: string; technician_note?: string; evidence?: { source?:string; id?:string; value?:unknown; expected?:unknown; matched?:boolean; note_ar?:string; note_en?:string }[]; next_measurement?:unknown };
@@ -31,8 +32,7 @@ export function AnalysisPanel({lang,device,messages,report,onClose}:{lang:AppLan
   if (fields.some(f=>f.numeric && values[f.id]?.trim() && !/^-?\d+(?:\.\d+)?$/.test(values[f.id].trim()))) {setError(ar?'اكتب القياسات الرقمية بأرقام واضحة فقط.':'Enter numeric measurements as numbers only.');return;}
   setBusy(true);setError('');setResult(null);
   try {
-   const readings:Record<string,number|string>={};
-   if(report?.batteryLevelPercent!==null && report?.batteryLevelPercent!==undefined) readings.battery_level_percent=report.batteryLevelPercent;
+   const readings=chargingReadings(report);
    const data=await brainRequest('analyze',{family:'charging',symptom,readings,measurements,device,conversation:messages,language:lang});
    if(!data || !['zone','suspected_part','confirmed'].includes(data.level) || !Array.isArray(data.evidence)) throw new Error('invalid');
    setResult(data);
@@ -48,6 +48,6 @@ export function AnalysisPanel({lang,device,messages,report,onClose}:{lang:AppLan
   {fields.map(f=><div key={f.id}><label className="field-label" htmlFor={'measurement-'+f.id}>{ar?f.ar:f.en}</label>{f.numeric?<input id={'measurement-'+f.id} className="input" inputMode="decimal" value={values[f.id]||''} onChange={e=>setValues({...values,[f.id]:e.target.value})} placeholder={ar?'اتركه فاضي لو غير متاح':'Leave blank if unavailable'}/>:<select id={'measurement-'+f.id} className="input" value={values[f.id]||''} onChange={e=>setValues({...values,[f.id]:e.target.value})}><option value="">{ar?'غير متاح':'Unavailable'}</option>{choices[f.id].map(c=><option value={c.value} key={c.value}>{ar?c.ar:c.en}</option>)}</select>}</div>)}
   <button className="primary wide" onClick={()=>void analyze()} disabled={busy}>{busy?(ar?'جاري التحليل...':'Analyzing...'):(ar?'حلّل القياسات':'Analyze measurements')}</button>
   {error&&<p className="error" role="alert">{error}</p>}
-  {result&&<div className="panel"><strong>{ar?'النتيجة':'Result'}</strong>{validated?<><p>{result.level==='confirmed'?(ar?'القطعة حسب تحليل القياس:':'Part identified by measurement analysis:'):(ar?'قطعة مشتبه فيها بالقياس:':'Part suspected from measurement:')} {String(result.part_if_any)}</p><p className="muted">{ar?'النتيجة إرشادية وتحتاج مراجعة فني للمقارنة والقياس.':'This result is informational; a technician should review the measurement and comparison.'}</p>{result.evidence?.filter(e=>e.source==='technician_measurement'&&e.matched&&e.expected).map((e,i)=><p key={i}>{e.id}: {String(e.value)} · {ar?'المتوقع':'Expected'}: {String(e.expected)}</p>)}</>:<p>{ar?'النتيجة غير كافية لتسمية قطعة؛ يلزم فحص وقياس فني.':'The evidence is insufficient to name a part; a technician’s inspection and measurement are needed.'}</p>}{result.level!=='zone'&&!validated&&<p className="error">{ar?'تعذر التحقق من دليل كافٍ للنتيجة؛ لم نعرض اسم القطعة.':'The supporting evidence could not be verified; the part name is hidden.'}</p>}</div>}
+  {result&&<div className="panel"><strong>{ar?'النتيجة':'Result'}</strong>{validated?<><p>{result.level==='confirmed'?(ar?'القطعة حسب تحليل القياس:':'Part identified by measurement analysis:'):(ar?'قطعة مشتبه فيها بالقياس:':'Part suspected from measurement:')} {String(result.part_if_any)}</p><p className="muted">{ar?'النتيجة إرشادية وتحتاج مراجعة فني للمقارنة والقياس.':'This result is informational; a technician should review the measurement and comparison.'}</p>{result.evidence?.filter(e=>e.source==='technician_measurement'&&e.matched&&e.expected).map((e,i)=><p key={i}>{e.id}: {String(e.value)} · {ar?'المتوقع':'Expected'}: {String(e.expected)}</p>)}</>:<p>{ar?'النتيجة غير كافية لتسمية قطعة؛ يلزم فحص وقياس فني.':'The evidence is insufficient to name a part; a technician’s inspection and measurement are needed.'}</p>}{typeof result.next_measurement==='string' && <p><strong>{ar?'الخطوة الحاسمة التالية:':'Next decisive measurement:'}</strong> {fields.find(f=>f.id===result.next_measurement) ? (ar?fields.find(f=>f.id===result.next_measurement)?.ar:fields.find(f=>f.id===result.next_measurement)?.en) : (ar?'غير متاح — راجع فنيًا مؤهلًا':'Unavailable — consult a qualified technician')}</p>}{result.level!=='zone'&&!validated&&<p className="error">{ar?'تعذر التحقق من دليل كافٍ للنتيجة؛ لم نعرض اسم القطعة.':'The supporting evidence could not be verified; the part name is hidden.'}</p>}</div>}
  </section></div>;
 }

@@ -37,6 +37,7 @@ export interface HardwareReading {
 
 export interface LiveDiagnosticReport {
   scannedAt: string;
+  androidBattery?: { voltageMv?: number; temperatureC?: number; currentMa?: number; chargeCounterMah?: number; healthCode?: number; pluggedCode?: number; technology?: string; thermalStatus?: number; charging?: boolean; levelPct?: number };
   batteryHealthPercent: number | null;
   batteryHealthLabel: string;
   chargingCurrentMa: number | null;

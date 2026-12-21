@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.Build;
+import android.os.PowerManager;
 import androidx.annotation.NonNull;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
@@ -29,6 +31,12 @@ public class DeviceHealthPlugin extends Plugin {
         if (level >= 0 && scale > 0 && level <= scale) data.put("levelPct", Math.round(100.0 * level / scale));
         int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         if (status != -1 && status != BatteryManager.BATTERY_STATUS_UNKNOWN) data.put("charging", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+        int health = battery.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN);
+        if (health != BatteryManager.BATTERY_HEALTH_UNKNOWN) data.put("healthCode", health);
+        int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
+        if (plugged >= 0) data.put("pluggedCode", plugged);
+        String technology = battery.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY);
+        if (technology != null && !technology.isEmpty()) data.put("technology", technology);
         int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
         if (voltage > 0) data.put("voltageMv", voltage);
         int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
@@ -40,6 +48,12 @@ public class DeviceHealthPlugin extends Plugin {
         // Android specifies microamperes, with sign retained; sentinel values are unavailable.
         if (microamps != Long.MIN_VALUE && microamps != Integer.MIN_VALUE) data.put("currentMa", microamps / 1000.0);
       }
+      if (manager != null) {
+        long counter = manager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+        if (counter != Long.MIN_VALUE && counter != Integer.MIN_VALUE && counter >= 0) data.put("chargeCounterMah", counter / 1000.0);
+      }
+      PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+      if (power != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data.put("thermalStatus", power.getCurrentThermalStatus());
       call.resolve(data);
     } catch (Exception error) { call.reject("battery_unavailable", error); }
   }
