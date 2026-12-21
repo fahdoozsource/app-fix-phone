@@ -8,6 +8,12 @@ const value = (x: unknown): number | string => typeof x === 'number' && Number.i
 export function chargingReadings(report: LiveDiagnosticReport | null): Record<string, number | string> {
   const b = report?.androidBattery;
   return {
+    // System battery voltage is supportive telemetry, not a meter reading at the terminals.
+    vbat: typeof b?.voltageMv === 'number' && Number.isFinite(b.voltageMv) ? b.voltageMv / 1000 : MISSING,
+    temp: value(b?.temperatureC),
+    vbus: MISSING,
+    ibus: MISSING,
+    'flex-continuity': MISSING,
     voltageMv: value(b?.voltageMv),
     batteryCurrentMa: value(b?.currentMa),
     tempC: value(b?.temperatureC),

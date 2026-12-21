@@ -57,6 +57,8 @@ export interface LiveDiagnosticReport {
 export interface DiagnosticMessage {
   id: string;
   role: 'user' | 'agent';
+  /** Automatic scan message, not typed by the user. */
+  auto?: boolean;
   text: string;
   timestamp: string;
   quickReplies?: string[];
