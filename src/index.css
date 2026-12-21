@@ -6,3 +6,6 @@
 .fault-copy strong,.fault-copy small{font-size:14px;line-height:1.55}.presets button{font-size:14px;line-height:1.5;min-height:46px}.presets button.selected{background:#244e60;border-color:#70e3ed;color:#fff;box-shadow:0 0 0 1px #70e3ed}
 .reading strong{direction:ltr;unicode-bidi:isolate;align-self:flex-start}
 .site-actions,.chat-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.site-actions button,.chat-actions button{min-height:46px;border-radius:12px;border:1px solid #7691bf55;background:#1e3154;color:#fff;font-size:13px;padding:8px}.chat-actions .chat-share{grid-column:1/-1}
+
+.description-box { border: 1px solid #34445b; border-radius: 16px; padding: 10px; }
+.description-box .textarea { border: 0; background: transparent; box-shadow: none; }
