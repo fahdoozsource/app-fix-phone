@@ -8,7 +8,7 @@ test('battery level does not fabricate health, current or voltage', async () => 
   Object.defineProperty(globalThis, 'navigator', { configurable:true, value:{ getBattery:async()=>({level:0.51,charging:true}), onLine:true, hardwareConcurrency:8 } });
   globalThis.window = {};
   try {
-    const report = await runLiveHardwareScan('en');
+    const report = await runLiveHardwareScan('en', undefined, 'البطارية والشحن');
     assert.equal(report.batteryLevelPercent, 51);
     assert.equal(report.batteryHealthPercent, null);
     assert.equal(report.chargingCurrentMa, null);
@@ -19,7 +19,7 @@ test('battery level does not fabricate health, current or voltage', async () => 
   } finally { if(oldNavigator) Object.defineProperty(globalThis,'navigator',oldNavigator); else delete globalThis.navigator; globalThis.window=oldWindow; }
 });
 
-test('opened camera and microphone streams are stopped and are not claimed healthy', async () => {
+test('microphone scope opens only its own stream and does not claim health', async () => {
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const oldWindow = globalThis.window;
   let stopped = 0;
@@ -27,10 +27,10 @@ test('opened camera and microphone streams are stopped and are not claimed healt
   Object.defineProperty(globalThis, 'navigator', { configurable:true, value:{ onLine:true, mediaDevices:{ getUserMedia:async()=>({ getTracks:()=>[track], getAudioTracks:()=>[track], getVideoTracks:()=>[track] }) } } });
   globalThis.window = {};
   try {
-    const report = await runLiveHardwareScan('en');
-    assert.equal(stopped, 2);
+    const report = await runLiveHardwareScan('en', undefined, 'الصوت', 'الميكروفون');
+    assert.equal(stopped, 1);
     assert.equal(report.micStatus, 'verified');
-    assert.equal(report.cameraStatus, 'verified');
+    assert.equal(report.cameraStatus, 'unavailable');
     assert.match(report.readings.find(r=>r.id==='mic_probe').detail, /does not prove/);
   } finally { if(oldNavigator) Object.defineProperty(globalThis,'navigator',oldNavigator); else delete globalThis.navigator; globalThis.window=oldWindow; }
 });
@@ -43,4 +43,17 @@ test('reply formatting preserves all text and groups problem with its fix', asyn
   assert.equal(blocks[1].kind, 'problem');
   assert.equal(blocks.map(b=>b.text).join('\n\n'), text);
   assert.equal(splitReply('نص عادي')[0].text, 'نص عادي');
+});
+
+test('charging and unrelated problems never request camera or microphone', async () => {
+  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const oldWindow = globalThis.window;
+  let requested = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable:true, value:{ mediaDevices:{ getUserMedia:async()=>{requested++; throw Error('unexpected');} } } });
+  globalThis.window = {};
+  try {
+    await runLiveHardwareScan('en', undefined, 'البطارية والشحن', 'مش بيشحن');
+    await runLiveHardwareScan('en', undefined, 'الصوت', 'السماعة');
+    assert.equal(requested, 0);
+  } finally { if(oldNavigator) Object.defineProperty(globalThis,'navigator',oldNavigator); else delete globalThis.navigator; globalThis.window=oldWindow; }
 });

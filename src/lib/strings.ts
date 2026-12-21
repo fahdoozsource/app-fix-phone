@@ -95,3 +95,8 @@ export const FAULT_TEXT: Record<string,string> = {
   "الشبكة أو الصوت فصلوا بعد وقعة": "Network or sound lost after a drop",
   "عيب آخر (هكتبه في الوصف)": "Other fault (I'll describe it)",
 };
+
+export const SCAN_EXPLANATION = {
+ ar: { camera: 'هنطلب إذن الكاميرا لفتح مصدر الصورة في فحص الكاميرا، من غير حفظ صور. فتح المصدر مش دليل على سلامة القطعة.', microphone: 'هنطلب إذن الميكروفون لفتح مصدر الصوت في فحص الميكروفون، من غير حفظ صوت. فتح المصدر مش دليل على سلامة القطعة.', motion: 'هنفحص بيانات الحركة المتاحة لمشكلة دوران الشاشة وقد يطلب النظام إذن الحساسات.', other: 'الفحص المتاح مرتبط بنوع المشكلة، ومش هيطلب إذن الكاميرا أو الميكروفون. بعض الفحوص لسه غير متاحة.' },
+ en: { camera: 'Camera access is needed to open the camera source; images are not stored. Opening it does not prove hardware health.', microphone: 'Microphone access is needed to open the audio source; audio is not stored. Opening it does not prove hardware health.', motion: 'We check available motion data for the rotation issue; the system may ask for sensor access.', other: 'Available checks are limited to the problem category; camera and microphone permission will not be requested. Some checks are not available yet.' },
+} as const;
