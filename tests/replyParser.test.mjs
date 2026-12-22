@@ -26,6 +26,23 @@ test('scan replies avoid assuming battery health or a completed repair', async()
 
 test('every scan type gets a conservative response in both languages', async()=>{
   const {scanReply}=await import('../src/lib/scanReply.ts');
-  const cases=[['الشبكة والإشارة',/قوة إشارة الشريحة/,/signal strength/],['الكاميرا',/لا يثبت جودة الصورة/,/does not establish image quality/],['الصوت',/لا يثبت جودة التسجيل/,/does not establish recording quality/],['الأزرار والحساسات',/لا يثبت سلامة كل الحساسات/,/does not establish the health/],['المياه والرطوبة',/لا يشمل كل أجزاء الجهاز/,/does not cover every part/]];
+  const cases=[['الشبكة والإشارة',/قوة إشارة الشريحة/,/cellular signal/],['الكاميرا',/لا يثبت جودة الصورة/,/does not establish image quality/],['الصوت',/لا يثبت جودة التسجيل/,/does not establish recording quality/],['الأزرار والحساسات',/لا يثبت سلامة كل الحساسات/,/does not establish the health/],['المياه والرطوبة',/لا يشمل كل أجزاء الجهاز/,/does not cover every part/]];
   for(const [category,ar,en] of cases){ assert.match(scanReply('ar',category),ar);assert.match(scanReply('en',category),en);assert.match(scanReply('ar',category),/مش دليل على وجود عطل/); }
+});
+
+
+test('network scan interprets only the actual system state and selected fault',async()=>{
+  const {scanReply}=await import('../src/lib/scanReply.ts');
+  let reply=scanReply('ar','الشبكة والإشارة','الواي فاي بيفصل',{networkStatus:{active:true,transport:'wifi',validated:true}});
+  assert.match(reply,/أندرويد أكد اتصال الإنترنت/);
+  assert.match(reply,/مش اختبار لبيانات الشريحة/);
+  assert.match(reply,/هل نفس شبكة الواي فاي شغالة/);
+  reply=scanReply('ar','الشبكة والإشارة','الشريحة مش بتقرأ',{networkStatus:{active:false}});
+  assert.match(reply,/لم يرصد اتصال بيانات نشطًا/);
+  assert.match(reply,/هل الشريحة بتشتغل على موبايل تاني/);
+  assert.doesNotMatch(reply,/الشريحة تالفة/);
+  reply=scanReply('ar','الشبكة والإشارة','',{networkStatus:{active:true,validated:false}});
+  assert.match(reply,/قد يكون التحقق لسه ما اكتملش/);
+  reply=scanReply('ar','الشبكة والإشارة','',{networkStatus:{active:true,captivePortal:true}});
+  assert.match(reply,/رصد صفحة تسجيل دخول/);
 });
