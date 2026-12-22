@@ -5,7 +5,7 @@ export function splitReply(text:string):ReplyBlock[] {
   const blocks:ReplyBlock[] = [];
   for (const paragraph of paragraphs) {
     const p = paragraph.trim();
-    const startsProblem = /^(?:problem\s*(?:\d+|one|two|three)|المشكلة\s*(?:\d+|الأولى|الثانية|الثالثة|الرابعة)|سبب\s*(?:\d+|أول|ثاني))/i.test(p);
+    const startsProblem = /^(?:problem\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)|المشكلة\s*(?:\d+|الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة)|سبب\s*(?:\d+|أول|ثاني))/i.test(p);
     const startsFix = /^(?:fix|solution|الحل)\s*[:：]/i.test(p);
     if (startsProblem) blocks.push({kind:'problem',text:p});
     else if (startsFix && blocks.at(-1)?.kind === 'problem') blocks[blocks.length-1].text += '\n\n' + p;
