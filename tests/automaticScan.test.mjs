@@ -24,3 +24,10 @@ test('empty checks cannot be sent and unsafe current is not shared', async()=>{
   assert.equal(safe.androidBattery.chargeCounterMah,undefined);
   assert.equal(safe.readings.length,1);
 });
+
+test('safe report retains network facts while omitting unsupported current', async()=>{
+  const {safeScanReport}=await import('../src/lib/automaticScan.ts');
+  const safe=safeScanReport({readings:[],networkStatus:{active:true,transport:'wifi',validated:false},androidBattery:{currentMa:0.17,levelPct:40}});
+  assert.deepEqual(safe.networkStatus,{active:true,transport:'wifi',validated:false});
+  assert.equal(safe.androidBattery.currentMa,undefined);
+});

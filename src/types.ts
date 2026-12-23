@@ -37,6 +37,7 @@ export interface HardwareReading {
 
 export interface LiveDiagnosticReport {
   scannedAt: string;
+  networkStatus?: { active?: boolean; transport?: 'wifi'|'cellular'|'vpn'|'other'; validated?: boolean; captivePortal?: boolean };
   androidBattery?: { voltageMv?: number; temperatureC?: number; currentMa?: number; chargeCounterMah?: number; healthCode?: number; pluggedCode?: number; technology?: string; thermalStatus?: number; charging?: boolean; levelPct?: number };
   batteryHealthPercent: number | null;
   batteryHealthLabel: string;
@@ -59,6 +60,8 @@ export interface DiagnosticMessage {
   role: 'user' | 'agent';
   /** Automatic scan message, not typed by the user. */
   auto?: boolean;
+  scan?: boolean;
+  scanReport?: LiveDiagnosticReport;
   text: string;
   timestamp: string;
   quickReplies?: string[];
